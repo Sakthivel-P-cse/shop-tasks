@@ -44,6 +44,11 @@ These are requirements of the tasks they name.
 - **Task 6:** copy a queued photo into the app's own storage, or the phone may delete it before upload.
 - **Task 8:** add camera and location permission texts to `app.json`. The site form warns when the radius is under 50 m, because indoor GPS is rarely that precise.
 
+### Carried over from the Phase 1 review (must land before the Phase 4 pilot)
+
+- **A lost refresh reply logs people out.** If the server rotates the refresh token but the phone never gets the reply (weak signal), the next refresh about 15 minutes later looks like theft: every session ends, web included, and a false `REFRESH_REUSE` is audited. Write the failing test first (rotate, drop the reply, present the old token at +15 min → still logged in). One possible fix: if the replacement token has never been used, rotate again instead of revoking.
+- **Refresh does not check the device.** For mobile sessions, require the same `deviceId` that logged in.
+
 ---
 
 ### Task 1: Location check

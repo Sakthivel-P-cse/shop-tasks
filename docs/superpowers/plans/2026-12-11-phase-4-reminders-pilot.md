@@ -41,7 +41,7 @@ These are requirements of the tasks they name.
 - **Task 2:** an unclaimed open task has nobody to remind: notify the site manager once, at the first reminder slot.
 - **Task 6:** ask for notification permission after login and create the Android "urgent" channel before scheduling. If permission is refused, show a banner and tell the manager once.
 - **Task 6:** logout cancels all local notifications.
-- **Task 7:** production needs HTTPS `APP_ORIGIN`, a proxy that appends `x-forwarded-for` (login rate limiting depends on it), real S3 settings, and fresh secrets. `docs/deploy.md` lists every env var.
+- **Task 7:** production needs HTTPS `APP_ORIGIN`, a proxy that appends `x-forwarded-for` (login rate limiting depends on it), real S3 settings, and fresh secrets. `docs/deploy.md` lists every env var, and sets a request timeout of at least 2 minutes: a 500-person import hashes passwords one by one.
 - **Task 7:** build the installable Android app (`eas build` or a local release build) pointing at the production address; a pilot cannot use Expo Go.
 
 ---
