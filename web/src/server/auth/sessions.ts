@@ -6,6 +6,7 @@ import { audit } from "@/server/audit";
 import { hashPassword, verifyPassword } from "./password";
 import { sessionsRepo } from "./sessions.repo";
 import { hashToken, newRefreshToken, signAccess } from "./tokens";
+import { checkTotp } from "./totp";
 
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const REUSE_GRACE_MS = 10_000;
@@ -83,6 +84,13 @@ export async function login(input: LoginInput, now: Date): Promise<Tokens> {
     throw new AppError("VALIDATION", "deviceId is required on mobile");
   }
   const user = await checkPassword(input, now);
+  if (user.totpEnabledAt) {
+    if (!input.totp) throw new AppError("TOTP_REQUIRED", "Enter the code from your authenticator app");
+    if (!(await checkTotp(user, input.totp, now))) {
+      await recordFailure(user.id, now);
+      throw new AppError("INVALID_TOTP", "That code is not right");
+    }
+  }
   await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
   const deviceId = input.client === "MOBILE" ? input.deviceId : undefined;
   if (deviceId) await bindDevice(user.id, deviceId);

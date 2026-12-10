@@ -15,7 +15,7 @@ export async function getMe(actor: AuthUser): Promise<Me> {
     role: u.role,
     siteId: u.siteId,
     mustChangePassword: u.mustChangePassword,
-    totpRequired: false,
+    totpRequired: u.role === "ADMIN" && !u.totpEnabledAt,
     consentRequired: !u.consentAt,
   };
 }

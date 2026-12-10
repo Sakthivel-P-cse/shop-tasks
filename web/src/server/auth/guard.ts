@@ -30,6 +30,9 @@ export async function requireUser(
 
   if (!opts.allowIncomplete) {
     if (user.mustChangePassword) throw new AppError("PASSWORD_CHANGE_REQUIRED", "Change your password first");
+    if (user.role === "ADMIN" && !user.totpEnabledAt) {
+      throw new AppError("TOTP_SETUP_REQUIRED", "Set up two-step login first");
+    }
     if (!user.consentAt) throw new AppError("CONSENT_REQUIRED", "Accept the location notice first");
   }
   if (opts.roles && !opts.roles.includes(user.role)) throw new AppError("FORBIDDEN", "You are not allowed to do this");

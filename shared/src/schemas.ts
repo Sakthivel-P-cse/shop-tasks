@@ -23,6 +23,8 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+export const totpConfirmSchema = z.object({ code: z.string().min(1).max(10) });
+
 export interface Me {
   id: string;
   name: string;
