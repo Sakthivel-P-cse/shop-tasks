@@ -1,3 +1,4 @@
+import { login } from "@/server/auth/sessions";
 import type { Role, User } from "@/generated/prisma/client";
 import { hashPassword } from "@/server/auth/password";
 import { db } from "@/lib/db";
@@ -32,3 +33,20 @@ export const makeSite = (name: string) =>
 
 export const t0 = new Date("2026-01-01T10:00:00Z");
 export const at = (seconds: number) => new Date(t0.getTime() + seconds * 1000);
+
+export function request(
+  method: string,
+  path: string,
+  o: { token?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Request {
+  const headers: Record<string, string> = { ...o.headers };
+  if (o.token) headers.authorization = `Bearer ${o.token}`;
+  const body = o.body === undefined ? undefined : JSON.stringify(o.body);
+  if (body) headers["content-type"] = "application/json";
+  return new Request(`http://localhost:3000${path}`, { method, headers, body });
+}
+
+export async function tokenFor(user: User, password: string): Promise<string> {
+  const r = await login({ phone: user.phone, password, client: "WEB" }, new Date());
+  return r.accessToken;
+}
