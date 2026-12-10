@@ -1,5 +1,34 @@
+import type { Role, User } from "@/generated/prisma/client";
+import { hashPassword } from "@/server/auth/password";
 import { db } from "@/lib/db";
 
 export async function resetDb(): Promise<void> {
   await db.$executeRawUnsafe('TRUNCATE "AuditLog", "Session", "Device", "User", "Site" CASCADE');
 }
+
+let phoneCounter = 0;
+export const nextPhone = (): string => `+9198${String(++phoneCounter).padStart(8, "0")}`;
+
+export async function makeUser(
+  over: Partial<{ role: Role; siteId: string; phone: string; mustChangePassword: boolean; consented: boolean }> = {},
+): Promise<{ user: User; password: string }> {
+  const password = "password-123";
+  const user = await db.user.create({
+    data: {
+      name: "Test User",
+      phone: over.phone ?? nextPhone(),
+      passwordHash: await hashPassword(password),
+      role: over.role ?? "STAFF",
+      siteId: over.siteId,
+      mustChangePassword: over.mustChangePassword ?? false,
+      consentAt: over.consented === false ? null : new Date(),
+    },
+  });
+  return { user, password };
+}
+
+export const makeSite = (name: string) =>
+  db.site.create({ data: { name, kind: "SHOP", lat: 13.0827, lng: 80.2707 } });
+
+export const t0 = new Date("2026-01-01T10:00:00Z");
+export const at = (seconds: number) => new Date(t0.getTime() + seconds * 1000);
