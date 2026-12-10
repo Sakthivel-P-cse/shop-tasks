@@ -1,0 +1,18 @@
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    fileParallelism: false,
+    globalSetup: "./tests/global-setup.ts",
+    testTimeout: 20000,
+    env: {
+      DATABASE_URL: "postgresql://shop:shop@localhost:5433/shoptasks_test",
+      JWT_SECRET: "test-secret-test-secret-test-secret",
+      TOTP_ENC_KEY: "1111111111111111111111111111111111111111111111111111111111111111",
+      APP_ORIGIN: "http://localhost:3000",
+    },
+  },
+});

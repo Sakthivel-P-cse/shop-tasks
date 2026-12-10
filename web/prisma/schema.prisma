@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum SiteKind {
+  SHOP
+  GODOWN
+}
+
+enum Client {
+  WEB
+  MOBILE
+}
+
+model Site {
+  id      String   @id @default(uuid())
+  name    String   @unique
+  kind    SiteKind
+  lat     Float
+  lng     Float
+  radiusM Int      @default(100)
+  active  Boolean  @default(true)
+  users   User[]
+}
+
+model User {
+  id                 String    @id @default(uuid())
+  name               String
+  phone              String    @unique
+  passwordHash       String
+  role               Role
+  jobTitle           String?
+  siteId             String?
+  site               Site?     @relation(fields: [siteId], references: [id])
+  active             Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  consentAt          DateTime?
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime?
+  totpSecretEnc      String?
+  totpEnabledAt      DateTime?
+  totpLastStep       Int?
+  createdAt          DateTime  @default(now())
+  device             Device?
+  sessions           Session[]
+}
+
+model Device {
+  id        String  @id @default(uuid())
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id])
+  deviceId  String
+  pushToken String?
+}
+
+model Session {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  client          Client
+  deviceId        String?
+  refreshHash     String
+  prevRefreshHash String?
+  rotatedAt       DateTime?
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id       String   @id @default(uuid())
+  actorId  String?
+  action   String
+  target   String?
+  deviceId String?
+  at       DateTime @default(now())
+}

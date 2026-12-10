@@ -1,0 +1,17 @@
+{
+  "name": "shop-tasks",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "web"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true,
+    "argon2@0.45.2": true
+  }
+}
