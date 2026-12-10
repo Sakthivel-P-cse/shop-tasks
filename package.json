@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "shared",
-    "web"
+    "web",
+    "mobile"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present"
@@ -13,5 +14,9 @@
     "@prisma/engines@7.10.1": true,
     "esbuild@0.28.2": true,
     "argon2@0.45.2": true
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
