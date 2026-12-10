@@ -111,7 +111,7 @@ export async function importUsers(
   failIfAny(errors);
 
   const credentials: { name: string; phone: string; tempPassword: string }[] = [];
-  const data = [];
+  const data: (UserCreate & { passwordHash: string })[] = [];
   // One at a time on purpose: password hashing is memory-hungry.
   for (const user of users) {
     const tempPassword = generateTempPassword();
