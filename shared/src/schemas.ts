@@ -38,3 +38,45 @@ export interface Me {
 
 export const CONSENT_TEXT =
   "This app records your location only when you submit a task or check in, and during a delivery while tracking is shown on screen. Your employer uses it to confirm work was done at the right place.";
+
+export const siteSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(80),
+  kind: z.enum(["SHOP", "GODOWN"]),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  radiusM: z.number().int().min(20).max(1000).default(100),
+});
+export type SiteInput = z.infer<typeof siteSchema>;
+
+// radiusM has no default here, so an edit that omits it keeps the stored value.
+export const siteUpdateSchema = siteSchema
+  .extend({ radiusM: z.number().int().min(20).max(1000), active: z.boolean() })
+  .partial();
+export type SiteUpdate = z.infer<typeof siteUpdateSchema>;
+
+export const userCreateSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(80),
+  phone: z.string().transform((v, ctx) => {
+    const phone = normalizePhone(v);
+    if (phone) return phone;
+    ctx.addIssue({ code: "custom", message: "Not a valid Indian mobile number" });
+    return z.NEVER;
+  }),
+  role: roleSchema,
+  siteId: z.string().nullish(),
+  jobTitle: z.string().trim().max(60).nullish(),
+});
+export type UserCreate = z.infer<typeof userCreateSchema>;
+
+export const userUpdateSchema = userCreateSchema.extend({ active: z.boolean() }).partial();
+export type UserUpdate = z.infer<typeof userUpdateSchema>;
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  phone: string;
+  role: Role;
+  siteId: string | null;
+  jobTitle: string | null;
+  active: boolean;
+}

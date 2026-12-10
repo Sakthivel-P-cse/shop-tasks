@@ -1,3 +1,4 @@
+import type { AuthUser } from "@/server/auth/guard";
 import { login } from "@/server/auth/sessions";
 import type { Role, User } from "@/generated/prisma/client";
 import { hashPassword } from "@/server/auth/password";
@@ -49,4 +50,17 @@ export function request(
 export async function tokenFor(user: User, password: string): Promise<string> {
   const r = await login({ phone: user.phone, password, client: "WEB" }, new Date());
   return r.accessToken;
+}
+
+export const actor = (u: User): AuthUser => ({ id: u.id, name: u.name, role: u.role, siteId: u.siteId, sessionId: "test" });
+
+/** Two sites, an admin, a manager of site A, and one staff member on each site. */
+export async function makeOrg() {
+  const siteA = await makeSite("Shop A");
+  const siteB = await makeSite("Shop B");
+  const admin = await makeUser({ role: "ADMIN" });
+  const managerA = await makeUser({ role: "MANAGER", siteId: siteA.id });
+  const staffA = await makeUser({ siteId: siteA.id });
+  const staffB = await makeUser({ siteId: siteB.id });
+  return { siteA, siteB, admin, managerA, staffA, staffB };
 }
