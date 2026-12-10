@@ -63,24 +63,24 @@ export async function updateUser(actor: AuthUser, id: string, input: UserUpdate)
 
   let user: PublicUser;
   try {
-    // Serializable, so two admins cannot remove each other at the same moment.
-    user = await db.$transaction(
-      async (tx) => {
-        const updated = await tx.user.update({ where: { id }, data: { ...input, siteId }, select: publicFields });
-        if ((await tx.user.count({ where: { role: "ADMIN", active: true } })) === 0) {
-          throw new AppError("LAST_ADMIN", "There must be at least one active admin");
-        }
-        return updated;
-      },
-      { isolationLevel: "Serializable" },
-    );
+    user = await db.$transaction(async (tx) => {
+      // Locking the admin rows makes two admins removing each other take turns.
+      if (before.role === "ADMIN") {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE role = 'ADMIN' AND active ORDER BY id FOR UPDATE`;
+      }
+      const updated = await tx.user.update({ where: { id }, data: { ...input, siteId }, select: publicFields });
+      if (before.role === "ADMIN" && (await tx.user.count({ where: { role: "ADMIN", active: true } })) === 0) {
+        throw new AppError("LAST_ADMIN", "There must be at least one active admin");
+      }
+      return updated;
+    });
   } catch (e) {
     if (isPrismaError(e, "P2002")) throw phoneTaken();
-    if (isPrismaError(e, "P2034")) throw new AppError("CONFLICT", "Someone else changed this. Try again");
     throw e;
   }
 
-  if (!active || role !== before.role || siteId !== before.siteId) await revokeAllSessions(id);
+  const changed = role !== before.role || siteId !== before.siteId || user.phone !== before.phone;
+  if (!active || changed) await revokeAllSessions(id);
   await audit({ actorId: actor.id, action: "USER_UPDATED", target: id });
   return user;
 }

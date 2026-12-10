@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Tasks assign and reassign themselves, get created by events, and spot checks happen.
 
@@ -24,6 +25,16 @@
 2. Person accepts at the same moment the timeout fires → they keep it. *Task 2.*
 3. The same event delivered twice → one task. *Task 3.*
 4. A person does not get a spot check when about to leave or already given 2 this week. *Task 4.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 1:** only `STAFF` are auto-assigned.
+- **Task 2:** submitting a step counts as accepting.
+- **Task 3:** tasks created by the system have no creator: make `Task.createdById` optional, and show "Automatic" on screen.
+- **Task 3:** an event task's `dueAt` is `now + dueInMinutes`, even past midnight; create the run directly rather than from `deadlineTime`.
+- **Task 4:** at most one spot check per person per day, never on leave. Photos from spot checks follow the same 90-day deletion.
 
 ---
 

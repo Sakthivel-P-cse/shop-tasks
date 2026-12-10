@@ -82,6 +82,7 @@ export default function Onboarding() {
         </>
       )}
       <ErrorText message={error} />
+      {error && !me ? <Button title="Try again" onPress={() => run(async () => {})} /> : null}
     </ScrollView>
   );
 }

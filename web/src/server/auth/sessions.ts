@@ -32,38 +32,53 @@ export interface LoginInput {
 let dummyHash: Promise<string> | undefined;
 
 const badCredentials = () => new AppError("INVALID_CREDENTIALS", "Wrong phone number or password");
+const locked = () => new AppError("ACCOUNT_LOCKED", "Too many wrong attempts. Try again in 15 minutes");
 const signedOut = () => new AppError("UNAUTHENTICATED", "Please log in again");
 
-export async function recordFailure(userId: string, now: Date): Promise<void> {
-  const { failedLogins } = await db.user.update({
-    where: { id: userId },
-    data: { failedLogins: { increment: 1 } },
+/**
+ * Counts an attempt *before* the secret is checked, so a burst of parallel guesses
+ * cannot all slip past the lock. A successful login resets the count.
+ * Returns true if this was the last allowed attempt and the account is now locked.
+ */
+export async function claimAttempt(userId: string, now: Date): Promise<boolean> {
+  const [claimed] = await db.user.updateManyAndReturn({
+    where: { id: userId, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+    data: { failedLogins: { increment: 1 }, lockedUntil: null },
     select: { failedLogins: true },
   });
-  if (failedLogins >= MAX_FAILURES) {
-    await db.user.update({
-      where: { id: userId },
-      data: { failedLogins: 0, lockedUntil: new Date(now.getTime() + LOCK_MS) },
-    });
-  }
+  if (!claimed || claimed.failedLogins > MAX_FAILURES) throw locked();
+  if (claimed.failedLogins < MAX_FAILURES) return false;
+  await db.user.update({
+    where: { id: userId },
+    data: { failedLogins: 0, lockedUntil: new Date(now.getTime() + LOCK_MS) },
+  });
+  return true;
 }
 
-async function checkPassword(input: LoginInput, now: Date): Promise<User> {
+export const resetAttempts = async (userId: string): Promise<void> => {
+  await db.user.update({ where: { id: userId }, data: { failedLogins: 0, lockedUntil: null } });
+};
+
+/** Gives an attempt back: the password was right and we are only asking for the code. */
+async function releaseAttempt(userId: string, causedLock: boolean): Promise<void> {
+  if (causedLock) {
+    await db.user.update({ where: { id: userId }, data: { failedLogins: MAX_FAILURES - 1, lockedUntil: null } });
+    return;
+  }
+  await db.user.updateMany({ where: { id: userId, failedLogins: { gt: 0 } }, data: { failedLogins: { decrement: 1 } } });
+}
+
+async function checkPassword(input: LoginInput, now: Date): Promise<{ user: User; causedLock: boolean }> {
   const user = await db.user.findUnique({ where: { phone: input.phone } });
   if (!user) {
     dummyHash ??= hashPassword("not-a-real-password");
     await verifyPassword(await dummyHash, input.password);
     throw badCredentials();
   }
-  if (user.lockedUntil && user.lockedUntil > now) {
-    throw new AppError("ACCOUNT_LOCKED", "Too many wrong attempts. Try again in 15 minutes");
-  }
-  if (!(await verifyPassword(user.passwordHash, input.password))) {
-    await recordFailure(user.id, now);
-    throw badCredentials();
-  }
+  const causedLock = await claimAttempt(user.id, now);
+  if (!(await verifyPassword(user.passwordHash, input.password))) throw badCredentials();
   if (!user.active) throw badCredentials();
-  return user;
+  return { user, causedLock };
 }
 
 /** One active phone per user: any earlier mobile session ends. */
@@ -83,15 +98,15 @@ export async function login(input: LoginInput, now: Date): Promise<Tokens> {
   if (input.client === "MOBILE" && !input.deviceId) {
     throw new AppError("VALIDATION", "deviceId is required on mobile");
   }
-  const user = await checkPassword(input, now);
+  const { user, causedLock } = await checkPassword(input, now);
   if (user.totpEnabledAt) {
-    if (!input.totp) throw new AppError("TOTP_REQUIRED", "Enter the code from your authenticator app");
-    if (!(await checkTotp(user, input.totp, now))) {
-      await recordFailure(user.id, now);
-      throw new AppError("INVALID_TOTP", "That code is not right");
+    if (!input.totp) {
+      await releaseAttempt(user.id, causedLock);
+      throw new AppError("TOTP_REQUIRED", "Enter the code from your authenticator app");
     }
+    if (!(await checkTotp(user, input.totp, now))) throw new AppError("INVALID_TOTP", "That code is not right");
   }
-  await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
+  await resetAttempts(user.id);
   const deviceId = input.client === "MOBILE" ? input.deviceId : undefined;
   if (deviceId) await bindDevice(user.id, deviceId);
 

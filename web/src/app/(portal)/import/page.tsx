@@ -16,9 +16,13 @@ interface RowError {
 }
 
 function download(rows: NonNullable<Result["credentials"]>) {
-  // A leading quote stops spreadsheets running a name as a formula.
-  const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`;
-  const csv = ["name,phone,password", ...rows.map((r) => [r.name, r.phone, r.tempPassword].map(cell).join(","))].join("\n");
+  const quote = (v: string) => `"${v.replaceAll('"', '""')}"`;
+  // A leading quote stops spreadsheets running a typed-in name as a formula.
+  const safe = (v: string) => (/^[=+\-@]/.test(v) ? `'${v}` : v);
+  const csv = [
+    "name,phone,password",
+    ...rows.map((r) => [safe(r.name), r.phone, r.tempPassword].map(quote).join(",")),
+  ].join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: "new-logins.csv" });
   a.click();

@@ -17,17 +17,32 @@ interface RowError {
   message: string;
 }
 
-function readRows(csv: string, required: string[]): Row[] {
+interface Line {
+  /** Line number in the file, counting the header and blank lines. */
+  row: number;
+  r: Row;
+}
+
+function readRows(csv: string, required: string[]): Line[] {
   if (Buffer.byteLength(csv) > MAX_BYTES) throw new AppError("VALIDATION", "The file is larger than 1 MB");
-  let rows: Row[];
+  let rows: Line[];
+  let headers: string[] = [];
   try {
-    rows = parse(csv, { columns: true, bom: true, skip_empty_lines: true, trim: true }) as Row[];
+    const parsed = parse(csv, {
+      columns: (h: string[]) => (headers = h.map((c) => c.trim())),
+      bom: true,
+      skip_empty_lines: true,
+      trim: true,
+      relax_column_count: true, // a short row is reported as that row, not as a broken file
+      info: true,
+    }) as unknown as { record: Row; info: { lines: number } }[];
+    rows = parsed.map((p) => ({ row: p.info.lines, r: p.record }));
   } catch {
     throw new AppError("VALIDATION", "The file is not a valid CSV");
   }
   if (rows.length === 0) throw new AppError("VALIDATION", "The file has no rows");
   if (rows.length > MAX_ROWS) throw new AppError("VALIDATION", `Import at most ${MAX_ROWS} rows at a time`);
-  const missing = required.filter((c) => !(c in rows[0]));
+  const missing = required.filter((c) => !headers.includes(c));
   if (missing.length) throw new AppError("VALIDATION", `Missing columns: ${missing.join(", ")}`);
   return rows;
 }
@@ -52,8 +67,7 @@ export async function importSites(actor: AuthUser, csv: string): Promise<{ creat
   const rows = readRows(csv, ["name", "kind", "lat", "lng"]);
   const taken = new Set((await db.site.findMany({ select: { name: true } })).map((s) => s.name));
   const errors: RowError[] = [];
-  const sites = rows.flatMap((r, i) => {
-    const row = i + 2; // row 1 is the header
+  const sites = rows.flatMap(({ row, r }) => {
     const parsed = siteSchema.safeParse({
       name: r.name,
       kind: r.kind?.toUpperCase(),
@@ -87,8 +101,7 @@ export async function importUsers(
   const sites = new Map((await db.site.findMany()).map((s) => [s.name, s.id]));
   const taken = new Set((await db.user.findMany({ select: { phone: true } })).map((u) => u.phone));
   const errors: RowError[] = [];
-  const users = rows.flatMap((r, i): UserCreate[] => {
-    const row = i + 2;
+  const users = rows.flatMap(({ row, r }): UserCreate[] => {
     const role = r.role?.toUpperCase();
     const siteId = role === "ADMIN" ? null : sites.get(r.site);
     const parsed = userCreateSchema.safeParse({

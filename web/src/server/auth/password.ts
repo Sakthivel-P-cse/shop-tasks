@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomInt } from "node:crypto";
 import argon2 from "argon2";
 
 export const hashPassword = (plain: string): Promise<string> => argon2.hash(plain, { type: argon2.argon2id });
@@ -11,4 +11,8 @@ export async function verifyPassword(hash: string, plain: string): Promise<boole
   }
 }
 
-export const generateTempPassword = (): string => randomBytes(9).toString("base64url");
+// No look-alikes (0/O, 1/l/I) and no symbols: these get read out and typed by hand.
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+
+export const generateTempPassword = (): string =>
+  Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");

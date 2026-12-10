@@ -4,7 +4,7 @@ import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "./guard";
 import { hashPassword, verifyPassword } from "./password";
-import { recordFailure, revokeAllSessions } from "./sessions";
+import { claimAttempt, resetAttempts, revokeAllSessions } from "./sessions";
 
 export async function getMe(actor: AuthUser): Promise<Me> {
   const u = await db.user.findUniqueOrThrow({ where: { id: actor.id } });
@@ -22,13 +22,11 @@ export async function getMe(actor: AuthUser): Promise<Me> {
 
 export async function changePassword(actor: AuthUser, current: string, next: string, now: Date): Promise<void> {
   const u = await db.user.findUniqueOrThrow({ where: { id: actor.id } });
-  if (u.lockedUntil && u.lockedUntil > now) {
-    throw new AppError("ACCOUNT_LOCKED", "Too many wrong attempts. Try again in 15 minutes");
-  }
+  await claimAttempt(u.id, now);
   if (!(await verifyPassword(u.passwordHash, current))) {
-    await recordFailure(u.id, now);
     throw new AppError("INVALID_CREDENTIALS", "Current password is wrong");
   }
+  await resetAttempts(u.id);
   await db.user.update({
     where: { id: u.id },
     data: { passwordHash: await hashPassword(next), mustChangePassword: false },

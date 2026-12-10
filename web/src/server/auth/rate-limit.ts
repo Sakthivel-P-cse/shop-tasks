@@ -13,6 +13,9 @@ export function limitLogins(req: Request, now = Date.now()): void {
     throw new AppError("RATE_LIMITED", "Too many attempts. Wait a minute");
   }
   recent.push(now);
-  if (hits.size > 10_000) hits.clear();
+  // Drop only addresses that have gone quiet, never the ones currently being counted.
+  if (hits.size > 10_000) {
+    for (const [key, times] of hits) if (now - times[times.length - 1] >= WINDOW_MS) hits.delete(key);
+  }
   hits.set(ip, recent);
 }
