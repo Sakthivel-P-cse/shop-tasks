@@ -1,6 +1,6 @@
 # Shop Tasks: Plan and System Design (v6)
 
-Status: approved. Phase 1 plan: `../plans/2026-12-11-phase-1-auth-org.md`.
+Status: approved. Build plans for all nine phases are in `../plans/`.
 
 ## 1. What it does
 
@@ -296,14 +296,14 @@ Expo app            Web portal (browser)
 | # | Delivers | Done when |
 |---|---|---|
 | 1 | Login, sessions, roles, sites, users, CSV import, location consent notice | Manager cannot see another site |
-| 2 | Task types, tasks, daily repeat, reference photo, voice notes, app + web board, audit, bulk approve, 24-hour audit escalation, leave | Admin creates a new task type without code |
-| 3 | Photo, QR, number proof, full geofencing, check-in / end my day, offline queue | Check-out refused while a task is open |
-| 4 | Reminders, overdue, nudge, call, daily summary | 11 PM task reminds at 9 PM |
+| 2 | Task types, tasks, daily repeat, scheduler, file storage, reference photo, voice notes, audit, bulk approve, 24-hour escalation, leave | Admin creates a new task type without code |
+| 3 | Photo, QR, number proof, full geofencing, check-in / end my day, offline queue, 90-day file cleanup | Check-out refused while a task is open |
+| 4 | Push reminders, overdue, nudge, call, daily summary, fingerprint unlock, deployment and backups | 11 PM task reminds at 9 PM |
 | 5 | Tickets, report a problem, task disputes, damage report | Reported problem unblocks check-out |
 | 6 | Rankings, badges, site challenge, employee of the week, kudos, rewards, my progress | Scores match approved work |
 | 7 | Delivery, barcode, stock transfer, equipment checks | A short transfer is flagged |
 | 8 | Auto-assign, auto-reassign, triggered tasks, spot checks | Ignored task moves to the next person |
-| 9 | API keys, webhooks, export, billing connector | A flagged refund shows in audit |
+| 9 | API keys, webhooks, export, API document, billing connector | A flagged refund shows in audit |
 
 Security and tests are part of every phase. Pilot in one shop and one godown after phase 4.
 

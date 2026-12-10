@@ -77,7 +77,7 @@ shop-tasks/
 | AuditLog | actorId?, action, target?, deviceId?, at=now() |
 
 - [ ] **Step 1:** Make sure Docker is running (`systemctl is-active docker` → `active`; if not, ask the user to run `! sudo systemctl start docker`).
-- [ ] **Step 2:** In `shop-tasks/`: `git init -b main`, commit `docs/` as `docs: add design and phase 1 plan`, then `git switch -c feat/phase-1`.
+- [ ] **Step 2:** In `shop-tasks/` (repo already exists): `git switch -c feat/phase-1`. Extend the existing `.gitignore`.
 - [ ] **Step 3:** Create the workspaces. `docker-compose.yml`: `postgres:17`, host port `5433`; `init.sql` also creates `shoptasks_test`. Run `docker compose up -d`.
 - [ ] **Step 4:** Write the failing test `tests/setup.test.ts` (vitest uses the test database, `fileParallelism: false`):
 
