@@ -51,6 +51,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <Link href="/rankings">Rankings</Link>
               <Link href="/rewards">Rewards</Link>
               <Link href="/challenges">Challenges</Link>
+              <Link href="/tickets">Tickets</Link>
             </>
           )}
           {me.role === "ADMIN" && <Link href="/import">Import</Link>}
