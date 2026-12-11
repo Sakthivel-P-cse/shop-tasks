@@ -5,11 +5,17 @@ import { createTransfer, listTransfers, receiveTransfer } from "@/server/transfe
 import { submitProof } from "@/server/proof/submit";
 import { actor, makeOrg, resetDb } from "./helpers";
 
+
 const now = new Date("2026-01-02T05:00:00Z");
 let org: Awaited<ReturnType<typeof makeOrg>>;
 beforeEach(async () => {
   await resetDb();
   org = await makeOrg();
+  // A dispatch makes the receive task through a trigger rule for the receiving site.
+  const type = await db.taskType.create({ data: { name: "Receive stock", steps: [{ name: "Count in", proofs: ["CHECK"] }] } });
+  await db.triggerRule.create({
+    data: { event: "TRANSFER_DISPATCHED", siteId: org.siteB.id, taskTypeId: type.id, title: "Receive stock", dueInMinutes: 1440 },
+  });
 });
 afterAll(() => db.$disconnect());
 

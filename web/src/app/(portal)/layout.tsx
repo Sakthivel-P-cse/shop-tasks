@@ -53,6 +53,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             </>
           )}
           {me.role === "ADMIN" && <Link href="/import">Import</Link>}
+          {me.role === "ADMIN" && <Link href="/automation">Automation</Link>}
           <span className="ml-auto text-slate-600">{me.name}</span>
           <button className="btn-light" onClick={logout}>
             Log out

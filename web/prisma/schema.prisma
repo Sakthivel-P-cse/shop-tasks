@@ -67,6 +67,7 @@ model Site {
   tickets      Ticket[]
   transfersOut Transfer[] @relation("TransferFrom")
   transfersIn  Transfer[] @relation("TransferTo")
+  triggerRules TriggerRule[]
 }
 
 model User {
@@ -143,6 +144,7 @@ model TaskType {
   trackLocation Boolean @default(false)
   active        Boolean @default(true)
   tasks         Task[]
+  triggerRules  TriggerRule[]
 }
 
 model Task {
@@ -155,8 +157,9 @@ model Task {
   site              Site       @relation(fields: [siteId], references: [id])
   assigneeId        String?
   assignee          User?      @relation("TaskAssignee", fields: [assigneeId], references: [id])
-  createdById       String
-  createdBy         User       @relation("TaskCreator", fields: [createdById], references: [id])
+  /** Empty for tasks the system makes (an event or a spot check). */
+  createdById       String?
+  createdBy         User?      @relation("TaskCreator", fields: [createdById], references: [id])
   deadlineTime      String
   repeat            TaskRepeat
   startDate         String
@@ -322,6 +325,28 @@ model Position {
 
   @@index([runId, at])
   @@index([at])
+}
+
+/** When `event` happens at `siteId`, make one automatic task of this type. */
+model TriggerRule {
+  id           String   @id @default(uuid())
+  event        String
+  siteId       String
+  site         Site     @relation(fields: [siteId], references: [id])
+  taskTypeId   String
+  taskType     TaskType @relation(fields: [taskTypeId], references: [id])
+  title        String
+  dueInMinutes Int
+  active       Boolean  @default(true)
+
+  @@index([event, siteId])
+}
+
+/** One row per (rule, event key), so an event that arrives twice makes one task. */
+model TriggeredEvent {
+  id  String   @id @default(uuid())
+  key String   @unique
+  at  DateTime @default(now())
 }
 
 model ProofAttempt {

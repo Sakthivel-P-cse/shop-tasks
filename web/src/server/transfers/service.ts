@@ -5,6 +5,7 @@ import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { notifySiteManagers } from "@/server/notify/service";
+import { emit } from "@/server/automation/triggers";
 import { OPEN_RUN_STATUSES } from "@/server/tasks/repo";
 
 type Tx = Prisma.TransactionClient;
@@ -61,40 +62,20 @@ export async function createTransfer(actor: AuthUser, input: TransferCreate, now
 
 /**
  * Called inside the transaction that submits a run. When it is a dispatch run, the transfer is
- * dispatched and the receiving site gets its run.
+ * dispatched and the receiving site gets its task through the TRANSFER_DISPATCHED trigger rules.
  */
 export async function onRunSubmitted(tx: Tx, runId: string, now: Date): Promise<void> {
   const transfer = await tx.transfer.findUnique({ where: { dispatchRunId: runId } });
   if (!transfer || transfer.status !== "PENDING") return;
   await tx.transfer.update({ where: { id: transfer.id }, data: { status: "DISPATCHED" } });
-  await createReceiveRun(tx, transfer, now);
-}
-
-async function createReceiveRun(tx: Tx, transfer: Transfer, now: Date): Promise<void> {
   const from = await tx.site.findUniqueOrThrow({ where: { id: transfer.fromSiteId }, select: { name: true } });
-  const type = await stockType(tx, "Receive stock", "Count in");
-  const today = istDate(now);
-  const task = await tx.task.create({
-    data: {
-      taskTypeId: type.id,
-      title: `Receive stock from ${from.name}`,
-      siteId: transfer.toSiteId,
-      createdById: transfer.createdById,
-      deadlineTime: "23:59",
-      repeat: "ONCE",
-      startDate: today,
-    },
-  });
-  const run = await tx.taskRun.create({
-    data: {
-      taskId: task.id,
-      date: today,
-      siteId: transfer.toSiteId,
-      steps: type.steps as Prisma.InputJsonArray,
-      dueAt: istDateTime(today, "23:59"),
-    },
-  });
-  await tx.transfer.update({ where: { id: transfer.id }, data: { receiveRunId: run.id } });
+  const [receiveRunId] = await emit(
+    "TRANSFER_DISPATCHED",
+    { key: transfer.id, siteId: transfer.toSiteId, details: `From ${from.name}` },
+    now,
+    tx,
+  );
+  if (receiveRunId) await tx.transfer.update({ where: { id: transfer.id }, data: { receiveRunId } });
 }
 
 async function viewOf(actor: AuthUser, transfer: Transfer & { items: { code: string; name: string; sent: number; received: number | null }[]; fromSite: { name: string }; toSite: { name: string } }): Promise<TransferView> {
