@@ -1,17 +1,20 @@
 import { ApiError, createApiClient } from "@shop/shared";
+import { inApp, tellApp, tokenFromApp } from "./app-bridge";
 
 export const api = createApiClient({
   baseUrl: "/api/v1",
   fetch: (url, init) => fetch(url, init),
-  // Browsers authenticate with httpOnly cookies.
-  getAccessToken: async () => null,
+  // Browsers authenticate with httpOnly cookies. Inside the phone app, the app supplies its token.
+  getAccessToken: async () => (inApp() ? (window.shopToken ?? tokenFromApp()) : null),
   refresh: async () => {
+    if (inApp()) return (await tokenFromApp()) !== null;
     const res = await fetch("/api/v1/auth/refresh", { method: "POST" });
     if (res.ok) return true;
     if (res.status === 401) return false;
     throw new ApiError("INTERNAL", "Could not reach the server", res.status);
   },
   onSignedOut: () => {
+    if (inApp()) return tellApp({ type: "signedOut" });
     if (window.location.pathname !== "/login") window.location.assign("/login");
   },
 });

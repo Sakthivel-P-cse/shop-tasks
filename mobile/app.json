@@ -53,7 +53,8 @@
           "faceIDPermission": "Unlock Shop Tasks with Face ID."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sharing"
     ]
   }
 }

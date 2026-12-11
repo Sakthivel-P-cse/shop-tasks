@@ -6,6 +6,7 @@ import { Linking, ScrollView, Text, View } from "react-native";
 import { api, signOut } from "../lib/auth";
 import { isLockOn, setLock } from "../lib/lock";
 import { cancelReminders, setUpNotifications } from "../lib/notifications";
+import { portalPages } from "../lib/portal-pages";
 import { Button, DayBoard, ErrorText, messageOf, styles, TaskCard, Tile } from "../lib/ui";
 
 const supportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL;
@@ -107,6 +108,23 @@ export default function Home() {
             {me.role === "STAFF" && <Tile title="Rewards" icon="gift" onPress={() => router.push("/rewards")} />}
             {me.role !== "ADMIN" && <Tile title="Leave" icon="calendar" onPress={() => router.push("/leave")} />}
           </View>
+          {me.role !== "STAFF" && (
+            <>
+              <Text style={styles.title} accessibilityRole="header">Management</Text>
+              <View style={styles.grid}>
+                {portalPages
+                  .filter((page) => me.role === "ADMIN" || !("adminOnly" in page))
+                  .map((page) => (
+                    <Tile
+                      key={page.path}
+                      title={page.title}
+                      icon={page.icon}
+                      onPress={() => router.push({ pathname: "/portal", params: { path: page.path } })}
+                    />
+                  ))}
+              </View>
+            </>
+          )}
           {noAlerts && <Text style={styles.error}>Notifications are off, so reminders will not ring. Turn them on in your phone settings.</Text>}
           {notifications.length > 0 && <Text style={styles.title} accessibilityRole="header">Recent notifications</Text>}
           {notifications.map((notification) => (
