@@ -56,36 +56,40 @@ model Site {
   tasks   Task[]
   runs    TaskRun[]
   shifts  Shift[]
+  tickets Ticket[]
 }
 
 model User {
-  id                 String         @id @default(uuid())
+  id                 String          @id @default(uuid())
   name               String
-  phone              String         @unique
+  phone              String          @unique
   passwordHash       String
   role               Role
   jobTitle           String?
   siteId             String?
-  site               Site?          @relation(fields: [siteId], references: [id])
-  active             Boolean        @default(true)
-  mustChangePassword Boolean        @default(true)
+  site               Site?           @relation(fields: [siteId], references: [id])
+  active             Boolean         @default(true)
+  mustChangePassword Boolean         @default(true)
   consentAt          DateTime?
-  failedLogins       Int            @default(0)
+  failedLogins       Int             @default(0)
   lockedUntil        DateTime?
   totpSecretEnc      String?
   totpEnabledAt      DateTime?
   totpLastStep       Int?
-  createdAt          DateTime       @default(now())
+  createdAt          DateTime        @default(now())
   device             Device?
   sessions           Session[]
   shifts             Shift[]
-  forcedShifts       Shift[]        @relation("ShiftForcedBy")
-  createdTasks       Task[]         @relation("TaskCreator")
-  assignedTasks      Task[]         @relation("TaskAssignee")
-  assignedRuns       TaskRun[]      @relation("RunAssignee")
-  reviewedRuns       TaskRun[]      @relation("RunReviewer")
-  requestedLeave     Leave[]        @relation("LeaveRequester")
-  decidedLeave       Leave[]        @relation("LeaveApprover")
+  forcedShifts       Shift[]         @relation("ShiftForcedBy")
+  raisedTickets      Ticket[]        @relation("TicketRaiser")
+  assignedTickets    Ticket[]        @relation("TicketAssignee")
+  ticketComments     TicketComment[]
+  createdTasks       Task[]          @relation("TaskCreator")
+  assignedTasks      Task[]          @relation("TaskAssignee")
+  assignedRuns       TaskRun[]       @relation("RunAssignee")
+  reviewedRuns       TaskRun[]       @relation("RunReviewer")
+  requestedLeave     Leave[]         @relation("LeaveRequester")
+  decidedLeave       Leave[]         @relation("LeaveApprover")
   notifications      Notification[]
 }
 
@@ -175,6 +179,9 @@ model TaskRun {
   reviewedAt    DateTime?
   reason        String?
   escalatedAt   DateTime?
+  rejectedById  String?
+  rejectedAt    DateTime?
+  tickets       Ticket[]
   notifications Notification[]
   submissions   Submission[]
   proofs        Proof[]
@@ -200,18 +207,18 @@ model Leave {
 }
 
 model Notification {
-  id        String    @id @default(uuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id])
-  kind      String
-  title     String
-  body      String
-  runId     String?
-  run       TaskRun?  @relation(fields: [runId], references: [id])
-  dedupeKey String    @unique
-  createdAt DateTime  @default(now())
-  sentAt    DateTime?
-  readAt    DateTime?
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  kind             String
+  title            String
+  body             String
+  runId            String?
+  run              TaskRun?  @relation(fields: [runId], references: [id])
+  dedupeKey        String    @unique
+  createdAt        DateTime  @default(now())
+  sentAt           DateTime?
+  readAt           DateTime?
   ticketId         String?
   pushToken        String?
   receiptCheckedAt DateTime?
@@ -296,4 +303,77 @@ model Shift {
 
   @@unique([userId, date])
   @@index([siteId, date])
+}
+
+enum TicketCategory {
+  EQUIPMENT
+  IT_BILLING
+  STOCK
+  HR
+  CUSTOMER_COMPLAINT
+  TASK_DISPUTE
+}
+
+enum TicketPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REOPENED
+}
+
+model TicketRoute {
+  id         String         @id @default(uuid())
+  category   TicketCategory
+  siteId     String?
+  assigneeId String
+
+  @@unique([category, siteId])
+}
+
+model Ticket {
+  id          String          @id @default(uuid())
+  raisedById  String
+  raisedBy    User            @relation("TicketRaiser", fields: [raisedById], references: [id])
+  siteId      String
+  site        Site            @relation(fields: [siteId], references: [id])
+  category    TicketCategory
+  priority    TicketPriority
+  status      TicketStatus    @default(OPEN)
+  assigneeId  String?
+  assignee    User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  description String
+  photoKey    String?
+  runId       String?
+  run         TaskRun?        @relation(fields: [runId], references: [id])
+  item        String?
+  quantity    Int?
+  level       Int             @default(0)
+  dueAt       DateTime
+  resolvedAt  DateTime?
+  createdAt   DateTime        @default(now())
+  comments    TicketComment[]
+
+  @@index([siteId, status])
+  @@index([assigneeId, status])
+  @@index([status, dueAt])
+}
+
+model TicketComment {
+  id       String   @id @default(uuid())
+  ticketId String
+  ticket   Ticket   @relation(fields: [ticketId], references: [id])
+  authorId String
+  author   User     @relation(fields: [authorId], references: [id])
+  body     String
+  at       DateTime @default(now())
+
+  @@index([ticketId])
 }

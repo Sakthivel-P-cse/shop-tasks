@@ -18,6 +18,11 @@ const uploadSchema = z.discriminatedUnion("kind", [
     bytes: z.number().int().min(1).max(5 * 1024 * 1024),
   }),
   z.object({
+    kind: z.literal("ticket"),
+    contentType: z.enum(["image/jpeg", "image/png"]),
+    bytes: z.number().int().min(1).max(5 * 1024 * 1024),
+  }),
+  z.object({
     kind: z.literal("voice"),
     contentType: z.enum(["audio/webm", "audio/mp4"]),
     bytes: z.number().int().min(1).max(3 * 1024 * 1024),
@@ -34,7 +39,7 @@ export const POST = route(async (req) => {
       select: { id: true },
     });
     if (!run) throw new AppError("NOT_FOUND", "Run not found");
-  } else if (user.role === "STAFF") {
+  } else if (input.kind !== "ticket" && user.role === "STAFF") {
     throw new AppError("FORBIDDEN", "You are not allowed to do this");
   }
   const key = newFileKey(input.kind, user.id);

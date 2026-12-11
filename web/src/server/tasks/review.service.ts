@@ -30,7 +30,8 @@ async function reviewRun(
     const notFound = new AppError("NOT_FOUND", "Run not found");
     if (!run || (actor.role === "MANAGER" && run.siteId !== actor.siteId)) throw notFound;
     if (run.assigneeId === actor.id) throw new AppError("FORBIDDEN", "You cannot review your own run");
-    if (actor.role === "MANAGER") {
+    // A run nobody holds (for example after leave) can still be excused by the site manager.
+    if (actor.role === "MANAGER" && !(status === "EXCUSED" && !run.assigneeId)) {
       const assignee = run.assigneeId ? await lockAssignee(tx, run.assigneeId) : null;
       if (assignee?.role !== "STAFF" || assignee.siteId !== run.siteId) throw notFound;
     }
@@ -45,7 +46,7 @@ async function reviewRun(
         reviewedById: actor.id,
         reviewedAt: now,
         reason: parsed.data,
-        ...(status === "PENDING" && { submittedAt: null, escalatedAt: null }),
+        ...(status === "PENDING" && { submittedAt: null, escalatedAt: null, rejectedById: actor.id, rejectedAt: now }),
       },
       select: publicRunSelect,
     });

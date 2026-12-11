@@ -11,7 +11,7 @@ export interface Storage {
   delete(key: string): Promise<void>;
 }
 
-type FileKind = "reference" | "voice" | "proof";
+type FileKind = "reference" | "voice" | "proof" | "ticket";
 const fileId = z.uuidv4();
 
 export function newFileKey(kind: FileKind, ownerId: string): string {
