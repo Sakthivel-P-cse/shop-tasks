@@ -148,7 +148,10 @@ export default function BoardPage() {
                 );
                 return (
                   <li key={run.id} className="space-y-2 py-3 text-sm">
-                    <p className="font-medium">{run.task.title}</p>
+                    <p className="font-medium">
+                      {run.task.title}
+                      {run.task.automatic && <span className="ml-2 text-xs text-slate-600">Automatic</span>}
+                    </p>
                     <p>
                       {run.site.name} · Due <time dateTime={run.dueAt}>{clock.format(new Date(run.dueAt))} IST</time>
                       {" · "}<span className="capitalize">{run.status.replaceAll("_", " ").toLowerCase()}</span>
