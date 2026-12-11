@@ -3,6 +3,7 @@ import type { ProofKind } from "@shop/shared";
 import { isOwnedFileKey } from "@/server/storage/storage";
 import type { CheckResult, ProofChecker } from "./checker";
 import { checkLocation } from "./location";
+import { otpChecker } from "./otp";
 import { verifySiteQr } from "./site-qr";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -77,5 +78,12 @@ const number: ProofChecker = {
   },
 };
 
-// OTP arrives with delivery (phase 7); until then a task that needs it cannot be submitted.
-export const checkers: Partial<Record<ProofKind, ProofChecker>> = { CHECK: check, PHOTO: photo, LOCATION: location, QR: qr, NUMBER: number };
+// OTP is only accepted one step at a time: the whole-run submit refuses tasks that have it.
+export const checkers: Partial<Record<ProofKind, ProofChecker>> = {
+  CHECK: check,
+  PHOTO: photo,
+  LOCATION: location,
+  QR: qr,
+  NUMBER: number,
+  OTP: otpChecker,
+};

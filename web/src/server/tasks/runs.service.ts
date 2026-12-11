@@ -15,14 +15,20 @@ function ownOrOpen(actor: AuthUser): Prisma.TaskRunWhereInput {
   return { OR: [{ assigneeId: actor.id }, { assigneeId: null, status: { in: OPEN_RUN_STATUSES } }] };
 }
 
-async function listRuns(where: Prisma.TaskRunWhereInput): Promise<PublicRun[]> {
+/** The customer's phone is for the person doing the delivery, and for managers and admins. */
+function forViewer(actor: AuthUser, run: PublicRun): PublicRun {
+  if (actor.role !== "STAFF" || run.assigneeId === actor.id) return run;
+  return { ...run, task: { ...run.task, customerPhone: null } };
+}
+
+async function listRuns(actor: AuthUser, where: Prisma.TaskRunWhereInput): Promise<PublicRun[]> {
   const runs = await db.taskRun.findMany({ where, select: publicRunSelect, orderBy: [{ dueAt: "asc" }, { id: "asc" }] });
-  return runs.map(toPublicRun);
+  return runs.map((run) => forViewer(actor, toPublicRun(run)));
 }
 
 export async function myRuns(actor: AuthUser, date: string): Promise<PublicRun[]> {
   if (!actor.siteId) return [];
-  return listRuns({
+  return listRuns(actor, {
     siteId: actor.siteId,
     OR: [
       { AND: [{ date }, ownOrOpen(actor)] },
@@ -33,16 +39,16 @@ export async function myRuns(actor: AuthUser, date: string): Promise<PublicRun[]
 }
 
 export async function boardRuns(actor: AuthUser, date: string): Promise<PublicRun[]> {
-  if (actor.role === "ADMIN") return listRuns({ date });
-  if (actor.role === "MANAGER" && actor.siteId) return listRuns({ date, siteId: actor.siteId });
+  if (actor.role === "ADMIN") return listRuns(actor, { date });
+  if (actor.role === "MANAGER" && actor.siteId) return listRuns(actor, { date, siteId: actor.siteId });
   throw new AppError("FORBIDDEN", "You are not allowed to see the task board");
 }
 
 export async function reviewRuns(actor: AuthUser): Promise<PublicRun[]> {
   const where: Prisma.TaskRunWhereInput = { status: "SUBMITTED", assigneeId: { not: null }, NOT: { assigneeId: actor.id } };
-  if (actor.role === "ADMIN") return listRuns(where);
+  if (actor.role === "ADMIN") return listRuns(actor, where);
   if (actor.role === "MANAGER" && actor.siteId) {
-    return listRuns({ ...where, siteId: actor.siteId, assignee: { role: "STAFF", siteId: actor.siteId } });
+    return listRuns(actor, { ...where, siteId: actor.siteId, assignee: { role: "STAFF", siteId: actor.siteId } });
   }
   throw new AppError("FORBIDDEN", "You are not allowed to review tasks");
 }
@@ -58,7 +64,7 @@ export async function getRun(actor: AuthUser, runId: string): Promise<PublicRun>
     select: publicRunSelect,
   });
   if (!run) throw notFound();
-  return toPublicRun(run);
+  return forViewer(actor, toPublicRun(run));
 }
 
 export async function runFiles(actor: AuthUser, runId: string) {

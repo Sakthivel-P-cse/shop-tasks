@@ -192,6 +192,7 @@ model TaskRun {
   rejectedAt    DateTime?
   tickets       Ticket[]
   notifications Notification[]
+  deliveryOtp   DeliveryOtp?
   submissions   Submission[]
   proofs        Proof[]
   attempts      ProofAttempt[]
@@ -280,6 +281,19 @@ model Proof {
 
   @@index([runId])
   @@index([createdAt])
+}
+
+/** The customer's code for one delivery. Only its keyed hash is kept. */
+model DeliveryOtp {
+  id        String    @id @default(uuid())
+  runId     String    @unique
+  run       TaskRun   @relation(fields: [runId], references: [id])
+  hash      String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  sends     Int       @default(0)
+  sentAt    DateTime
+  usedAt    DateTime?
 }
 
 model ProofAttempt {

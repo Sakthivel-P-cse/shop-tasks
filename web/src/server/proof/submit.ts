@@ -6,6 +6,8 @@ import { AppError } from "@/lib/errors";
 import { isPrismaError } from "@/lib/prisma-errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
+import { sendDeliveryOtp, settleDeliveryStep } from "@/server/delivery/otp";
+import { type SmsSender } from "@/server/notify/sms";
 import { storage } from "@/server/storage/storage";
 import { OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "@/server/tasks/repo";
 import { checkers } from "./checkers";
@@ -19,6 +21,7 @@ const runChanged = () => new AppError("CONFLICT", "This run is no longer availab
 export interface SubmitDeps {
   integrityRequired?: boolean;
   verifier?: IntegrityVerifier;
+  sms?: SmsSender;
 }
 
 interface Failure {
@@ -48,7 +51,7 @@ async function loadRun(actor: AuthUser, runId: string) {
       steps: true,
       stepsDone: true,
       site: { select: { lat: true, lng: true, radiusM: true } },
-      task: { select: { targetLat: true, targetLng: true, expectedCode: true } },
+      task: { select: { targetLat: true, targetLng: true, expectedCode: true, cashDue: true } },
     },
   });
   if (!run) throw notFound();
@@ -179,6 +182,10 @@ async function storeSend(
           : { status: midway, stepsDone: to },
       });
       if (count === 0) throw runChanged();
+      if (run.steps[from]?.proofs.includes("OTP")) {
+        const cash = checked.stored.find((s) => s.evidence.kind === "NUMBER" && s.evidence.step === from)?.evidence.number;
+        await settleDeliveryStep(tx, { id: run.id, siteId: run.siteId, cashDue: run.task.cashDue }, cash, now);
+      }
       await audit({ actorId: actor.id, action: finished ? "RUN_SUBMITTED" : "STEP_SUBMITTED", target: run.id }, tx);
       return toPublicRun(await tx.taskRun.findUniqueOrThrow({ where: { id: run.id }, select: publicRunSelect }));
     });
@@ -235,7 +242,10 @@ export async function submitStep(
   const evidence = input.evidence.map((e) => ({ ...e, step: index }));
   const given = matchEvidence(run.steps, evidence, [index]);
   const checked = await checkProofs(actor, run, [...given.values()], input, now, deps);
-  return storeSend(actor, run, input.submissionId, checked, now, index, index + 1);
+  const stored = await storeSend(actor, run, input.submissionId, checked, now, index, index + 1);
+  // The customer's code goes out as soon as the step before it is done.
+  if (run.steps[index + 1]?.proofs.includes("OTP")) await sendDeliveryOtp(runId, now, deps.sms);
+  return stored;
 }
 
 async function requireGenuineApp(credentials: Credentials, verifier: IntegrityVerifier = unconfiguredVerifier): Promise<"OK" | "UNSUPPORTED"> {

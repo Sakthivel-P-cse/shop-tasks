@@ -1,4 +1,4 @@
-import { addDays, istDate, istDateTime, type TaskCreate } from "@shop/shared";
+import { normalizePhone, addDays, istDate, istDateTime, type Step, type TaskCreate } from "@shop/shared";
 import type { Prisma, Task } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -78,7 +78,8 @@ export async function createTask(
 ): Promise<Task> {
   if (actor.role === "STAFF") throw new AppError("FORBIDDEN", "You are not allowed to assign tasks");
   if (actor.role === "MANAGER" && input.siteId !== actor.siteId) throw new AppError("NOT_FOUND", "Site not found");
-  const { startToday, ...data } = input;
+  const { startToday, customerPhone, ...rest } = input;
+  const data = { ...rest, customerPhone: customerPhone ? normalizePhone(customerPhone) : null };
   const today = istDate(now);
   if (startToday && istDateTime(today, data.deadlineTime) < now) {
     throw new AppError("VALIDATION", "Today's deadline has already passed");
@@ -96,6 +97,9 @@ export async function createTask(
     }
     const type = await client.taskType.findFirst({ where: { id: data.taskTypeId, active: true }, select: { steps: true } });
     if (!type) throw new AppError("NOT_FOUND", "Task type not found");
+    if ((type.steps as Step[]).some((s) => s.proofs.includes("OTP")) && !data.customerPhone) {
+      throw new AppError("VALIDATION", "A delivery needs the customer's phone number");
+    }
 
     let assignee = null;
     if (data.assigneeId) {
