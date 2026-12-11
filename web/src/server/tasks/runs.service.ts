@@ -1,4 +1,4 @@
-import { runReasonSchema, type PublicRun } from "@shop/shared";
+import { REMINDER_LEAD_MIN, runReasonSchema, type PublicRun } from "@shop/shared";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -20,12 +20,14 @@ async function listRuns(where: Prisma.TaskRunWhereInput): Promise<PublicRun[]> {
   return runs.map(toPublicRun);
 }
 
-export async function myRuns(actor: AuthUser, date: string): Promise<PublicRun[]> {
+export async function myRuns(actor: AuthUser, date: string, now = new Date()): Promise<PublicRun[]> {
   if (!actor.siteId) return [];
   return listRuns({
     siteId: actor.siteId,
     OR: [
       { AND: [{ date }, ownOrOpen(actor)] },
+      // Due soon although it belongs to tomorrow (a deadline just after midnight).
+      { assigneeId: actor.id, status: { in: OPEN_RUN_STATUSES }, date: { gt: date }, dueAt: { lte: new Date(now.getTime() + REMINDER_LEAD_MIN * 60_000) } },
       // Work left over from an earlier day (including a rejected task) stays with its owner until done.
       { assigneeId: actor.id, status: { in: OPEN_RUN_STATUSES }, date: { lt: date } },
     ],

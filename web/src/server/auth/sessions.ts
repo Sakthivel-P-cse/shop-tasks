@@ -197,5 +197,7 @@ export async function logout(sessionId: string): Promise<void> {
 
 export async function revokeAllSessions(userId: string, exceptSessionId?: string): Promise<void> {
   await sessionsRepo.revokeForUser(userId, { exceptId: exceptSessionId });
-  if (!exceptSessionId) await forgetPushToken(userId);
+  // Keep the push address only if the phone is the session that survives.
+  const phoneStillSignedIn = await db.session.count({ where: { userId, client: "MOBILE", revokedAt: null } });
+  if (!phoneStillSignedIn) await forgetPushToken(userId);
 }

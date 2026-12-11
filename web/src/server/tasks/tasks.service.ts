@@ -52,8 +52,9 @@ async function materializeTask(
   }
 }
 
-export async function materializeRuns(date: string): Promise<number> {
-  const eligible = eligibleTasks(date);
+/** `dueBy` ("HH:mm") limits the work to tasks whose deadline is no later than that. */
+export async function materializeRuns(date: string, dueBy?: string): Promise<number> {
+  const eligible: Prisma.TaskWhereInput = { ...eligibleTasks(date), ...(dueBy && { deadlineTime: { lte: dueBy } }) };
   const tasks = await db.task.findMany({ where: eligible, select: { id: true } });
   let created = 0;
   for (const { id } of tasks) {
