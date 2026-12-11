@@ -191,3 +191,11 @@ it("a delivery type cannot also ask for a photo or a code scan", () => {
   });
   expect(withPhoto.success).toBe(false);
 });
+
+it("a code sent in the last minute of the day lasts until the next day", async () => {
+  const run = await makeDelivery();
+  const lateNight = new Date("2026-01-02T18:29:30Z"); // 23:59:30 in India
+  await sendDeliveryOtp(run.id, lateNight, sms);
+  const { expiresAt } = await db.deliveryOtp.findUniqueOrThrow({ where: { runId: run.id } });
+  expect(expiresAt.toISOString()).toBe("2026-01-03T18:29:00.000Z");
+});
