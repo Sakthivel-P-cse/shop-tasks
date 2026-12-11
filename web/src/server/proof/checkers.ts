@@ -61,10 +61,16 @@ const location: ProofChecker = {
 
 const qr: ProofChecker = {
   kind: "QR",
-  // The code itself changes every 30 seconds, so it cannot be replayed later.
+  // The shop's code changes every 30 seconds, so it cannot be replayed later.
   needsNonce: false,
-  async check(e, { run, now }) {
-    if (!e.scanned || !verifySiteQr(run.siteId, e.scanned, now)) return fail("That code is not the shop code");
+  async check(e, { run, steps, now }) {
+    if (!e.scanned) return fail("Scan the code again");
+    if (run.task.expectedCode !== null) {
+      return e.scanned === run.task.expectedCode ? { ok: true, record: { scanned: e.scanned } } : fail("That is not the item for this task");
+    }
+    // A barcode step (scan ANY) keeps whatever was read; a shop step needs the shop's code.
+    const anyCode = steps[e.step]?.scan === "ANY";
+    if (!anyCode && !verifySiteQr(run.siteId, e.scanned, now)) return fail("That code is not the shop code");
     return { ok: true, record: { scanned: e.scanned } };
   },
 };

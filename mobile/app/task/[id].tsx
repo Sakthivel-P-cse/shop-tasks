@@ -86,7 +86,7 @@ export default function TaskDetail() {
     }
   }
 
-  async function capture(mode: "photo" | "code", step: number) {
+  async function capture(mode: "photo" | "code" | "barcode", step: number) {
     router.push({ pathname: "/capture", params: { mode } });
     const result = await waitForCapture();
     if (result?.kind === "photo") setPhotos((p) => ({ ...p, [step]: result.uri }));
@@ -256,7 +256,11 @@ export default function TaskDetail() {
                       </>
                     )}
                     {step.proofs.includes("QR") && (
-                      <Button title={codes[index] ? "Shop code scanned. Scan again" : `Scan shop code: ${step.name}`} onPress={() => capture("code", index)} disabled={busy} />
+                      <Button
+                        title={codes[index] ? "Code scanned. Scan again" : `${step.scan === "ANY" ? "Scan barcode" : "Scan shop code"}: ${step.name}`}
+                        onPress={() => capture(step.scan === "ANY" ? "barcode" : "code", index)}
+                        disabled={busy}
+                      />
                     )}
                     {step.proofs.includes("NUMBER") && (
                       <Field label={`Number: ${step.name}`} value={numbers[index] ?? ""} onChangeText={(v) => setNumbers((n) => ({ ...n, [index]: v }))} keyboardType="decimal-pad" editable={!busy} />

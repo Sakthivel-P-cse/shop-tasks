@@ -3,11 +3,12 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { finishCapture } from "../lib/capture";
+import { scanTypes } from "../lib/camera";
 import { Button, ErrorText, messageOf, styles } from "../lib/ui";
 
-/** Opens the camera to take a photo (mode=photo) or scan the shop code (mode=code). */
+/** Opens the camera to take a photo (mode=photo), scan the shop code (mode=code) or read a product barcode (mode=barcode). */
 export default function Capture() {
-  const { mode } = useLocalSearchParams<{ mode: "photo" | "code" }>();
+  const { mode } = useLocalSearchParams<{ mode: "photo" | "code" | "barcode" }>();
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const done = useRef(false);
@@ -44,17 +45,17 @@ export default function Capture() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: mode === "code" ? "Scan the shop code" : "Take a photo" }} />
+      <Stack.Screen options={{ title: mode === "photo" ? "Take a photo" : mode === "barcode" ? "Scan the barcode" : "Scan the shop code" }} />
       <CameraView
         ref={camera}
         style={{ flex: 1 }}
         facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-        onBarcodeScanned={mode === "code" ? ({ data }) => finish({ kind: "code", value: data }) : undefined}
+        barcodeScannerSettings={{ barcodeTypes: scanTypes(mode === "barcode" ? "barcode" : "code") }}
+        onBarcodeScanned={mode !== "photo" ? ({ data }) => finish({ kind: "code", value: data }) : undefined}
       />
       <View style={styles.screen}>
         <ErrorText message={error} />
-        {mode === "photo" ? <Button title="Take photo" onPress={snap} /> : <Text style={styles.text}>Point the camera at the code on the shop screen.</Text>}
+        {mode === "photo" ? <Button title="Take photo" onPress={snap} /> : <Text style={styles.text}>Point the camera at the {mode === "barcode" ? "barcode on the package" : "code on the shop screen"}.</Text>}
       </View>
     </View>
   );
