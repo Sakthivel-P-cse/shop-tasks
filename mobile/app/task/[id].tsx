@@ -218,6 +218,7 @@ export default function TaskDetail() {
           <Text style={styles.text}>{run.site.name} · {run.date} · {run.status.replaceAll("_", " ").toLowerCase()}</Text>
           {run.task.details ? <Text style={styles.text}>{run.task.details}</Text> : null}
           {run.reason ? <Text style={styles.text}>Reason: {run.reason}</Text> : null}
+          {notice ? <Text style={styles.text}>{notice}</Text> : null}
           {canViewFiles && (
             <>
               <ErrorText message={photoError} />
@@ -277,7 +278,6 @@ export default function TaskDetail() {
                     {step.proofs.includes("LOCATION") && <Text style={styles.text}>Your location is checked when you submit. Be at the right place.</Text>}
                   </View>
                 ))}
-              {notice ? <Text style={styles.text}>{notice}</Text> : null}
               <Button
                 title="Submit"
                 onPress={submitWithProof}
