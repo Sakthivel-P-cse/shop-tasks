@@ -78,6 +78,9 @@ export async function onRunSubmitted(tx: Tx, runId: string, now: Date): Promise<
   if (receiveRunId) await tx.transfer.update({ where: { id: transfer.id }, data: { receiveRunId } });
 }
 
+const mayCancel = (actor: AuthUser, fromSiteId: string): boolean =>
+  actor.role === "ADMIN" || (actor.role === "MANAGER" && actor.siteId === fromSiteId);
+
 async function viewOf(actor: AuthUser, transfer: Transfer & { items: { code: string; name: string; sent: number; received: number | null }[]; fromSite: { name: string }; toSite: { name: string } }): Promise<TransferView> {
   // Whoever may do the counting counts blind. Admins and the sending site see what was sent;
   // the receiving manager sees it only once the count is in.
@@ -89,6 +92,7 @@ async function viewOf(actor: AuthUser, transfer: Transfer & { items: { code: str
     fromSite: transfer.fromSite.name,
     toSite: transfer.toSite.name,
     status: transfer.status,
+    canCancel: transfer.status === "PENDING" && mayCancel(actor, transfer.fromSiteId),
     createdAt: transfer.createdAt.toISOString(),
     items: transfer.items.map(({ code, name, sent, received }) => ({ code, name, received, ...(seesSent ? { sent } : {}) })),
   };
@@ -111,6 +115,7 @@ export async function receiveTransfer(actor: AuthUser, id: string, counts: Trans
       : null;
     if (!transfer) throw new AppError("NOT_FOUND", "Transfer not found");
     if (transfer.status === "PENDING") throw new AppError("CONFLICT", "The dispatch is not finished yet");
+    if (transfer.status === "CANCELLED") throw new AppError("CONFLICT", "This transfer was cancelled");
     if (transfer.status !== "DISPATCHED") throw new AppError("CONFLICT", "This transfer was already received");
 
     const given = new Map(counts.map((c) => [c.code, c.received]));
@@ -141,6 +146,27 @@ export async function receiveTransfer(actor: AuthUser, id: string, counts: Trans
 
     const updated = await tx.transfer.findUniqueOrThrow({ where: { id }, include: withNames });
     return viewOf(actor, updated);
+  });
+}
+
+/** For a dispatch that will never happen. Once the stock has left, it has to be counted instead. */
+export async function cancelTransfer(actor: AuthUser, id: string): Promise<TransferView> {
+  if (actor.role === "STAFF") throw new AppError("FORBIDDEN", "Only managers and admins can cancel a transfer");
+  return db.$transaction(async (tx) => {
+    const transfer = await tx.transfer.findUnique({ where: { id } });
+    if (!transfer || !mayCancel(actor, transfer.fromSiteId)) throw new AppError("NOT_FOUND", "Transfer not found");
+    const gone = new AppError("CONFLICT", "Only a transfer that has not been dispatched can be cancelled");
+    // The run first, then the transfer: the same order as a dispatch submitted at the same moment, so one of them wins cleanly.
+    if (transfer.dispatchRunId) {
+      await tx.taskRun.updateMany({
+        where: { id: transfer.dispatchRunId, status: { in: OPEN_RUN_STATUSES } },
+        data: { status: "EXCUSED", reason: "Transfer cancelled" },
+      });
+    }
+    const { count } = await tx.transfer.updateMany({ where: { id, status: "PENDING" }, data: { status: "CANCELLED" } });
+    if (count === 0) throw gone;
+    await audit({ actorId: actor.id, action: "TRANSFER_CANCELLED", target: id }, tx);
+    return viewOf(actor, await tx.transfer.findUniqueOrThrow({ where: { id }, include: withNames }));
   });
 }
 

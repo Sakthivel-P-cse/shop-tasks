@@ -568,6 +568,7 @@ enum TransferStatus {
   DISPATCHED
   RECEIVED
   MISMATCH
+  CANCELLED
 }
 
 /**

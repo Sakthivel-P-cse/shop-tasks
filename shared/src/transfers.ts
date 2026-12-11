@@ -28,7 +28,8 @@ export interface TransferView {
   id: string;
   fromSite: string;
   toSite: string;
-  status: "PENDING" | "DISPATCHED" | "RECEIVED" | "MISMATCH";
+  status: "PENDING" | "DISPATCHED" | "RECEIVED" | "MISMATCH" | "CANCELLED";
+  canCancel: boolean;
   createdAt: string;
   /** Left out for the receiving shop, which counts blind. */
   items: { code: string; name: string; sent?: number; received: number | null }[];

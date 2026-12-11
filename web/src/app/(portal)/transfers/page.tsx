@@ -29,6 +29,19 @@ export default function TransfersPage() {
     void api.request<TransferView[]>("/transfers").then(setTransfers).catch((e: unknown) => setError(messageOf(e)));
   }, [refresh]);
 
+  async function cancel(t: TransferView) {
+    if (!window.confirm(`Cancel the transfer from ${t.fromSite} to ${t.toSite}?`)) return;
+    setError("");
+    setSaved("");
+    try {
+      await post(`/transfers/${t.id}/cancel`);
+      setSaved("Transfer cancelled.");
+    } catch (err) {
+      setError(messageOf(err));
+    }
+    setRefresh((n) => n + 1);
+  }
+
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -94,6 +107,9 @@ export default function TransfersPage() {
                 </li>
               ))}
             </ul>
+            {t.canCancel && (
+              <button type="button" className="btn-light mt-2" onClick={() => cancel(t)}>Cancel transfer</button>
+            )}
           </li>
         ))}
       </ul>
