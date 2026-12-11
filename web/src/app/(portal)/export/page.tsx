@@ -2,6 +2,7 @@
 
 import { addDays, istDate } from "@shop/shared";
 import { useState } from "react";
+import { inApp, saveFile, tokenFromApp } from "@/lib/app-bridge";
 import { messageOf } from "@/lib/client";
 import { ErrorText, Field } from "@/lib/forms";
 import { useMe } from "../me-context";
@@ -24,16 +25,14 @@ export default function ExportPage() {
   async function download(list: string) {
     setError("");
     try {
-      const res = await fetch(`/api/v1/export/${list}?from=${from}&to=${to}`);
+      const token = inApp() ? await tokenFromApp() : null;
+      const res = await fetch(`/api/v1/export/${list}?from=${from}&to=${to}`, token ? { headers: { authorization: `Bearer ${token}` } } : undefined);
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
         setError(body?.error?.message ?? "Could not export");
         return;
       }
-      const url = URL.createObjectURL(await res.blob());
-      const a = Object.assign(document.createElement("a"), { href: url, download: `${list}-${from}-to-${to}.csv` });
-      a.click();
-      URL.revokeObjectURL(url);
+      await saveFile(`${list}-${from}-to-${to}.csv`, await res.blob());
     } catch (e) {
       setError(messageOf(e));
     }

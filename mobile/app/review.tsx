@@ -64,6 +64,7 @@ export default function Review() {
         <View key={run.id} style={styles.field}>
           <Button variant="secondary" title={run.task.title} onPress={() => router.push({ pathname: "/task/[id]", params: { id: run.id } })} disabled={busy} />
           <Text style={styles.text}>{run.assignee?.name} · {run.site.name} · {run.date}</Text>
+          <ErrorText message={run.flagReason ? `⚠ Check this: ${run.flagReason}` : ""} />
           {rejecting === run.id ? (
             <>
               <Field label="Rejection reason" value={reason} onChangeText={setReason} maxLength={500} editable={!busy} multiline />

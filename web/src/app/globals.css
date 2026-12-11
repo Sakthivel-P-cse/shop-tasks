@@ -224,3 +224,15 @@ main > :nth-child(5) {
     backdrop-filter: none;
   }
 }
+
+/* Wide tables scroll sideways on a phone instead of spilling out of their card. */
+.card:has(table) {
+  overflow-x: auto;
+}
+
+@media (width < 40rem) {
+  .card table :is(th, td) {
+    padding-right: 0.75rem;
+    white-space: nowrap;
+  }
+}

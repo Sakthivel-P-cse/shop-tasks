@@ -10,6 +10,8 @@ export const env = z
     DAILY_SUMMARY_AT: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default("23:30"),
     QR_SECRET: z.string().min(32),
     INTEGRITY_REQUIRED: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+    TELEGRAM_BOT_TOKEN: z.string().optional(),
+    TELEGRAM_CHAT_ID: z.string().optional(),
     S3_ENDPOINT: z.url(),
     S3_PUBLIC_ENDPOINT: z.url().optional(),
     S3_BUCKET: z.string().min(1),

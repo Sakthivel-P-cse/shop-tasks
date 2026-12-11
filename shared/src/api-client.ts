@@ -24,6 +24,8 @@ interface ErrorBody {
   error?: { code?: string; message?: string; details?: unknown };
 }
 
+const MAX_WAIT_SECONDS = 5;
+
 export function createApiClient(o: ApiClientOptions) {
   let refreshing: Promise<boolean> | null = null;
 
@@ -45,8 +47,17 @@ export function createApiClient(o: ApiClientOptions) {
     );
   }
 
+  /** A short "slow down" is waited out once. The server refused before doing anything, so sending again is safe. */
+  async function sendPatiently(path: string, init: RequestInit): Promise<Response> {
+    const res = await send(path, init);
+    const wait = res.status === 429 ? Number(res.headers.get("retry-after")) : 0;
+    if (!(wait > 0 && wait <= MAX_WAIT_SECONDS)) return res;
+    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+    return send(path, init);
+  }
+
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    let res = await send(path, init);
+    let res = await sendPatiently(path, init);
     if (!res.ok) {
       const error = await toError(res);
       if (error.code !== "UNAUTHENTICATED") throw error;

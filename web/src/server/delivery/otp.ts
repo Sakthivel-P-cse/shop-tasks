@@ -7,6 +7,7 @@ import { AppError } from "@/lib/errors";
 import { isPrismaError } from "@/lib/prisma-errors";
 import { notifySiteManagers } from "@/server/notify/service";
 import { type SmsSender, smsSender } from "@/server/notify/sms";
+import { addFlags } from "@/server/proof/suspicion";
 import { OPEN_RUN_STATUSES } from "@/server/tasks/repo";
 
 export const OTP_MAX_ATTEMPTS = 5;
@@ -83,9 +84,9 @@ export async function settleDeliveryStep(
   if (count === 0) throw new AppError("CONFLICT", "This code was already used");
   if (run.cashDue !== null && cashGiven !== undefined && cashGiven !== run.cashDue) {
     const reason = `Cash ${cashGiven} entered, ${run.cashDue} due`;
-    const { task } = await tx.taskRun.update({
+    await addFlags(tx, run.id, [reason]);
+    const { task } = await tx.taskRun.findUniqueOrThrow({
       where: { id: run.id },
-      data: { flagReason: reason },
       select: { task: { select: { billExternalId: true } } },
     });
     // Show it in the billing audit too.

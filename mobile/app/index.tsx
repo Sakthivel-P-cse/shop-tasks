@@ -1,12 +1,15 @@
-import type { Me, PublicRun } from "@shop/shared";
-import { ApiError, summarizeDay } from "@shop/shared";
+import type { Me, Progress, PublicRun } from "@shop/shared";
+import { ApiError, badgeNames, summarizeDay, supportLink } from "@shop/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, Text, View } from "react-native";
 import { api, signOut } from "../lib/auth";
 import { isLockOn, setLock } from "../lib/lock";
 import { cancelReminders, setUpNotifications } from "../lib/notifications";
+import { portalPages } from "../lib/portal-pages";
 import { Button, DayBoard, ErrorText, messageOf, styles, TaskCard, Tile } from "../lib/ui";
+
+const supportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL;
 
 export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
@@ -15,6 +18,7 @@ export default function Home() {
   const [runs, setRuns] = useState<PublicRun[]>([]);
   const [lockOn, setLockOn] = useState(false);
   const [noAlerts, setNoAlerts] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [notifications, setNotifications] = useState<{ id: string; title: string; body: string }[]>([]);
 
   const load = useCallback(async () => {
@@ -31,6 +35,7 @@ export default function Home() {
       setSite(next.siteId ? (await api.request<{ name: string }>(`/sites/${next.siteId}`)).name : "All sites");
       // The day summary is a bonus: if it fails, the menu below still works.
       void api.request<PublicRun[]>("/runs").then(setRuns).catch(() => {});
+      if (next.role === "STAFF") void api.request<Progress>("/progress").then(setProgress).catch(() => {});
       setNotifications((await api.request<typeof notifications>("/notifications")).slice(0, 5));
     } catch (e) {
       if (e instanceof ApiError && e.code === "UNAUTHENTICATED") router.replace("/login");
@@ -68,6 +73,17 @@ export default function Home() {
             </Text>
           </View>
           {runs.length > 0 && <DayBoard runs={runs} title="Today" />}
+          {progress && (
+            <View style={styles.card}>
+              <Text style={styles.label}>
+                {progress.streak > 0 ? `🔥 ${progress.streak} day${progress.streak === 1 ? "" : "s"} in a row on time` : "Finish today on time to start a streak"}
+              </Text>
+              <Text style={styles.muted}>
+                {progress.balance} points
+                {progress.badges.length > 0 && ` · ${progress.badges.map((b) => `🏅 ${badgeNames[b.kind]}`).join("  ")}`}
+              </Text>
+            </View>
+          )}
           {next && (
             <TaskCard
               run={next}
@@ -92,6 +108,23 @@ export default function Home() {
             {me.role === "STAFF" && <Tile title="Rewards" icon="gift" onPress={() => router.push("/rewards")} />}
             {me.role !== "ADMIN" && <Tile title="Leave" icon="calendar" onPress={() => router.push("/leave")} />}
           </View>
+          {me.role !== "STAFF" && (
+            <>
+              <Text style={styles.title} accessibilityRole="header">Management</Text>
+              <View style={styles.grid}>
+                {portalPages
+                  .filter((page) => me.role === "ADMIN" || !("adminOnly" in page))
+                  .map((page) => (
+                    <Tile
+                      key={page.path}
+                      title={page.title}
+                      icon={page.icon}
+                      onPress={() => router.push({ pathname: "/portal", params: { path: page.path } })}
+                    />
+                  ))}
+              </View>
+            </>
+          )}
           {noAlerts && <Text style={styles.error}>Notifications are off, so reminders will not ring. Turn them on in your phone settings.</Text>}
           {notifications.length > 0 && <Text style={styles.title} accessibilityRole="header">Recent notifications</Text>}
           {notifications.map((notification) => (
@@ -106,6 +139,17 @@ export default function Home() {
             title={lockOn ? "Turn off fingerprint lock" : "Lock app with fingerprint"}
             onPress={() => setLock(!lockOn).then(() => setLockOn(!lockOn)).catch((e) => setError(messageOf(e)))}
           />
+          {supportEmail && (
+            <Button
+              variant="quiet"
+              icon="mail-outline"
+              title="Report a problem"
+              onPress={() =>
+                Linking.openURL(supportLink(supportEmail, { from: "phone app", screen: "Home", role: me.role }))
+                  .catch(() => setError(`No email app on this phone. Write to ${supportEmail}`))
+              }
+            />
+          )}
           <Button variant="quiet" icon="log-out-outline" title="Log out" onPress={logout} />
         </>
       ) : (

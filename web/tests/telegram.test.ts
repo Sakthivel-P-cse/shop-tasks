@@ -1,0 +1,65 @@
+import { afterAll, beforeEach, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { sendTelegramAlerts } from "@/server/notify/telegram";
+import { actor, makeOrg, makeUser, resetDb } from "./helpers";
+
+const now = new Date("2026-01-02T05:00:00Z");
+let org: Awaited<ReturnType<typeof makeOrg>>;
+beforeEach(async () => {
+  await resetDb();
+  org = await makeOrg();
+});
+afterAll(() => db.$disconnect());
+
+const note = (userId: string, kind: string, body: string, createdAt = now) =>
+  db.notification.create({ data: { userId, kind, title: "Task overdue", body, createdAt, dedupeKey: `${userId}:${kind}:${body}` } });
+
+function outbox() {
+  const sent: string[] = [];
+  return { sent, send: async (text: string) => void sent.push(text) };
+}
+
+it("sends one message per problem, however many managers were told, and only once", async () => {
+  const second = await makeUser({ role: "MANAGER", siteId: org.siteA.id });
+  await note(actor(org.managerA.user).id, "OVERDUE", "Open shop (Ravi) was not done in time.");
+  await note(second.user.id, "OVERDUE", "Open shop (Ravi) was not done in time.");
+  const box = outbox();
+
+  await sendTelegramAlerts(now, box.send);
+  await sendTelegramAlerts(now, box.send);
+
+  expect(box.sent).toEqual(["Task overdue\nOpen shop (Ravi) was not done in time."]);
+});
+
+it("keeps personal and old notifications out of the group", async () => {
+  await note(org.staffA.user.id, "KUDOS", "Well done");
+  await note(org.managerA.user.id, "OVERDUE", "Last week", new Date("2025-12-25T05:00:00Z"));
+  const box = outbox();
+  await sendTelegramAlerts(now, box.send);
+  expect(box.sent).toEqual([]);
+});
+
+it("tries again later when Telegram is unreachable, without failing the scheduler", async () => {
+  await note(org.managerA.user.id, "OVERDUE", "Open shop was not done in time.");
+  await sendTelegramAlerts(now, async () => {
+    throw new Error("offline");
+  });
+  const box = outbox();
+  await sendTelegramAlerts(now, box.send);
+  expect(box.sent).toHaveLength(1);
+});
+
+it("does nothing when no bot is set up", async () => {
+  await note(org.managerA.user.id, "OVERDUE", "x");
+  await sendTelegramAlerts(now, null);
+  expect(await db.notification.count({ where: { telegramAt: null } })).toBe(1);
+});
+
+it("puts a rush of alerts into a few messages that Telegram will accept", async () => {
+  for (let i = 0; i < 200; i++) await note(org.managerA.user.id, "OVERDUE", `Task ${i} (Ravi) was not done in time.`);
+  const box = outbox();
+  await sendTelegramAlerts(now, box.send);
+  expect(box.sent.length).toBeLessThanOrEqual(4);
+  expect(box.sent.every((m) => m.length <= 4096)).toBe(true);
+  expect(box.sent.join("\n")).toContain("Task 199 ");
+});

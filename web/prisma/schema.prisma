@@ -269,6 +269,8 @@ model Notification {
   ticketId         String?
   pushToken        String?
   receiptCheckedAt DateTime?
+  /// When the alert was posted to the managers' Telegram group.
+  telegramAt       DateTime?
 
   @@index([userId, createdAt])
 }

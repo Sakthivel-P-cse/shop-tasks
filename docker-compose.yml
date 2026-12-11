@@ -23,7 +23,8 @@ services:
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-shopfiles}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-shopfiles-local-only}
-      MINIO_API_CORS_ALLOW_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      # The second address is the portal as the phone app opens it in development.
+      MINIO_API_CORS_ALLOW_ORIGIN: ${APP_ORIGIN:-http://localhost:3000},http://${MINIO_PUBLISH_ADDRESS:-127.0.0.1}:3000
     ports: ["${MINIO_PUBLISH_ADDRESS:-127.0.0.1}:9000:9000"]
     volumes:
       - files:/data

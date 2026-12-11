@@ -20,6 +20,8 @@ export default function SitesPage() {
   const [sites, setSites] = useState<Site[]>([]);
   const [editing, setEditing] = useState<Site | "new" | null>(null);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState("");
+  const [copying, setCopying] = useState(false);
 
   const load = useCallback(
     () => api.request<Site[]>("/sites").then(setSites).catch((e: unknown) => setError(messageOf(e))),
@@ -38,6 +40,21 @@ export default function SitesPage() {
       await load();
     } catch (err) {
       setError(messageOf(err));
+    }
+  }
+
+  async function copyTasks(e: React.FormEvent<HTMLFormElement>) {
+    const { from, to } = formValues(e);
+    setError("");
+    setCopied("");
+    setCopying(true);
+    try {
+      const result = await post<{ copied: number }>(`/sites/${to}/copy-tasks`, { fromSiteId: from });
+      setCopied(result.copied ? `Copied ${result.copied} tasks.` : "Nothing to copy: that site already has them.");
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setCopying(false);
     }
   }
 
@@ -65,6 +82,20 @@ export default function SitesPage() {
         )}
       </div>
       <ErrorText message={error} />
+      {isAdmin && sites.length > 1 && (
+        <form onSubmit={copyTasks} className="card flex flex-wrap items-end gap-3">
+          {(["from", "to"] as const).map((name) => (
+            <Field key={name} label={name === "from" ? "Copy repeating tasks from" : "To"}>
+              <select name={name} className="input" required defaultValue="">
+                <option value="" disabled>Choose a site</option>
+                {sites.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </Field>
+          ))}
+          <button className="btn" disabled={copying}>Copy tasks</button>
+          {copied && <p role="status" className="text-sm">{copied}</p>}
+        </form>
+      )}
       {editing && (
         <form key={current?.id ?? "new"} onSubmit={save} className="card grid gap-3 sm:grid-cols-2">
           <Field label="Name">
