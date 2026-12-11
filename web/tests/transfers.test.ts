@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, expect, it } from "vitest";
+import { reassignIgnored } from "@/server/jobs/reassign";
 import { db } from "@/lib/db";
 import { createTransfer, listTransfers, receiveTransfer } from "@/server/transfers/service";
 import { submitProof } from "@/server/proof/submit";
@@ -89,4 +90,13 @@ it("a receive run cannot be finished by hand", async () => {
   const t = await dispatched();
   await expect(submitProof(shopStaff(), t.receiveRunId!, { submissionId: randomUUID(), evidence: [] }, now)).rejects.toThrow();
   expect((await db.taskRun.findUniqueOrThrow({ where: { id: t.receiveRunId! } })).status).toBe("PENDING");
+});
+
+it("a receive task is not passed around while someone is counting", async () => {
+  await dispatched();
+  const transfer = await db.transfer.findFirstOrThrow();
+  const where = { id: transfer.receiveRunId! };
+  await db.taskRun.update({ where, data: { assigneeId: org.staffB.user.id, assignedAt: now } });
+  await reassignIgnored(new Date(now.getTime() + 60 * 60_000));
+  expect((await db.taskRun.findUniqueOrThrow({ where })).assigneeId).toBe(org.staffB.user.id);
 });
