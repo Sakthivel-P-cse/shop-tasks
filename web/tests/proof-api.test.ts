@@ -63,3 +63,14 @@ it("the shop code is for managers and admins of that site only", async () => {
   expect((await qrGET(request("GET", "/x", { token: await tokenOf(org.managerA) }), ctx(org.siteB.id))).status).toBe(404);
   expect((await qrGET(request("GET", "/x", { token: await tokenOf(org.staffA) }), ctx(org.siteA.id))).status).toBe(403);
 });
+
+it("a reviewer sees only the latest send after a rejection", async () => {
+  const send = async (n: number) => {
+    const s = await db.submission.create({ data: { id: `00000000-0000-4000-8000-00000000000${n}`, runId, userId: org.staffA.user.id } });
+    await db.proof.create({ data: { runId, submissionId: s.id, step: 0, kind: "NUMBER", number: n, results: {} } });
+  };
+  await send(1);
+  await send(2);
+  const res = await proofsGET(request("GET", "/x", { token: await tokenOf(org.managerA) }), ctx(runId));
+  expect((await res.json()).proofs).toMatchObject([{ number: 2 }]);
+});

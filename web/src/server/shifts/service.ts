@@ -29,6 +29,7 @@ export async function checkIn(actor: AuthUser, input: { nonce: string; location:
   if (!actor.siteId) throw new AppError("FORBIDDEN", "You are not assigned to a site");
   const date = istDate(now);
   const existing = await db.shift.findUnique({ where: { userId_date: { userId: actor.id, date } } });
+  if (existing?.checkOutAt) throw new AppError("CONFLICT", "Your day has already ended");
   if (existing) return existing;
   if (await isOnLeave(actor.id, date)) throw new AppError("CONFLICT", "You are on approved leave today");
 
