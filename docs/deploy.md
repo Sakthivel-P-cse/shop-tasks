@@ -1,6 +1,20 @@
 # Deploying
 
-Nothing is deployed yet. This runs the whole system on one Linux server with Docker.
+## Free trial (running now)
+
+Vercel Hobby is for non-commercial use only.
+
+- Website and API: `https://shop-tasks.vercel.app` (Vercel project `shop-tasks`, root directory `web`, region `bom1`). Deploy from the repo root with `vercel deploy --prod`.
+- Database: Supabase project `shop-tasks` (Mumbai). Migrate with `DATABASE_URL=<session pooler, port 5432> npx prisma migrate deploy` in `web/`. The `anon` and `authenticated` roles have no table access; keep it so.
+- Scheduler: Supabase `pg_cron` job `shop-tick`, every minute; the secret is `shop_cron_secret` in Vault.
+- Files: **not set up yet** (placeholder `S3_*` values in Vercel).
+- Android APK: in `mobile/`, run `eas init`, then `eas build -p android --profile preview`.
+
+Secrets are in `.env.production` on the developer's computer (not in git).
+
+## Own server
+
+This runs the whole system on one Linux server with Docker.
 
 ## Settings: `.env.production`
 

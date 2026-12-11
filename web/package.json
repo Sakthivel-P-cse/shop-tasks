@@ -19,6 +19,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1097.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@shop/shared": "0.1.0",
     "argon2": "^0.45.2",
     "csv-parse": "^7.0.3",
     "csv-stringify": "^6.9.0",
