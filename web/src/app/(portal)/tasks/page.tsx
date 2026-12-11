@@ -96,7 +96,8 @@ export default function TasksPage() {
       title: values.title,
       details: values.details,
       siteId,
-      assigneeId: values.assigneeId || undefined,
+      assigneeId: values.assigneeId === "AUTO" ? undefined : values.assigneeId || undefined,
+      assignMode: values.assigneeId === "AUTO" ? "AUTO" : undefined,
       deadlineTime: values.deadlineTime,
       repeat: values.repeat,
       startToday: values.startToday === "on",
@@ -169,6 +170,7 @@ export default function TasksPage() {
               <Field label="Assignee">
                 <select key={siteId} className="input" name="assigneeId" disabled={!siteId}>
                   <option value="">Open to the whole site</option>
+                  <option value="AUTO">Automatic (fewest open tasks)</option>
                   {assignees?.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
                 </select>
               </Field>
