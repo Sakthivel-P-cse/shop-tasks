@@ -39,7 +39,17 @@ curl -H "Authorization: Bearer $KEY" -H "content-type: text/csv" --data-binary @
 
 ## Be told when something happens (webhooks)
 
-Add your address under **API keys → Webhooks** and pick events: `task.submitted`, `task.approved`, `delivery.updated`, `ticket.updated`.
+Events: `task.submitted`, `task.approved`, `delivery.updated`, `ticket.updated`.
+
+The portal has no screen for this yet. While signed in to the portal as an admin, run this in the browser console, and save the `secret` it prints (it is shown once):
+
+```js
+await (await fetch("/api/v1/webhooks", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ url: "https://your-server.example.com/hook", events: ["task.approved"] }),
+})).json();
+```
 
 Each event arrives as a `POST`:
 
