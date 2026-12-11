@@ -210,6 +210,7 @@ export default function ReviewPage() {
         {runs?.map((run) => (
           <article key={run.id} className="card space-y-2 text-sm">
             <h2 className="font-semibold">{run.task.title}</h2>
+            {run.flagReason && <p className="rounded bg-amber-100 px-2 py-1 font-semibold text-amber-950">⚠ Check this: {run.flagReason}</p>}
             <p>{run.assignee?.name ?? "Unassigned"} · {run.site.name} · {run.date}</p>
             {run.submittedAt && (
               <p className="text-muted">Submitted <time dateTime={run.submittedAt}>

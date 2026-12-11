@@ -16,6 +16,7 @@ import { checkers } from "./checkers";
 import type { ProofContext, StoredProof } from "./checker";
 import { type IntegrityVerifier, unconfiguredVerifier } from "./integrity";
 import { consumeNonce } from "./nonce";
+import { addFlags, suspicions } from "./suspicion";
 
 const notFound = () => new AppError("NOT_FOUND", "Run not found");
 const runChanged = () => new AppError("CONFLICT", "This run is no longer available for that action");
@@ -168,9 +169,10 @@ async function storeSend(
 ): Promise<PublicRun> {
   const finished = to === run.steps.length;
   const midway: RunStatus = run.status === "PENDING" ? "IN_PROGRESS" : run.status;
+  const flags = await suspicions(actor.id, run, from, checked.stored.map((s) => s.record), now);
   try {
     return await db.$transaction(async (tx) => {
-      await tx.submission.create({ data: { id: submissionId, runId: run.id, userId: actor.id } });
+      await tx.submission.create({ data: { id: submissionId, runId: run.id, userId: actor.id, createdAt: now } });
       for (const { evidence, record } of checked.stored) {
         await tx.proof.create({
           data: {
@@ -179,6 +181,7 @@ async function storeSend(
             step: evidence.step,
             kind: evidence.kind,
             ...record,
+            createdAt: now,
             results: checked.integrity === "UNSUPPORTED" ? { integrity: checked.integrity } : {},
           },
         });
@@ -190,6 +193,7 @@ async function storeSend(
           : { status: midway, stepsDone: to },
       });
       if (count === 0) throw runChanged();
+      await addFlags(tx, run.id, flags);
       // Doing a step is accepting the task.
       await tx.taskRun.updateMany({ where: { id: run.id, assigneeId: actor.id, acceptedAt: null }, data: { acceptedAt: now } });
       if (finished) await onRunSubmitted(tx, run.id, now);
