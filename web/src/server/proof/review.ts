@@ -10,12 +10,14 @@ export async function reviewProofs(actor: AuthUser, runId: string) {
   });
   if (!run) throw new AppError("NOT_FOUND", "Run not found");
 
-  // After a rejection only the new send counts. Old rows stay, so a rejected photo cannot be sent again.
-  const latest = await db.submission.findFirst({ where: { runId }, orderBy: { createdAt: "desc" }, select: { id: true } });
-  const [proofs, attempts] = await Promise.all([
-    db.proof.findMany({ where: { runId, submissionId: latest?.id ?? "none" }, orderBy: [{ step: "asc" }, { kind: "asc" }] }),
+  const [all, attempts] = await Promise.all([
+    db.proof.findMany({ where: { runId }, orderBy: { createdAt: "asc" } }),
     db.proofAttempt.findMany({ where: { runId }, orderBy: { at: "asc" }, select: { id: true, reason: true, at: true, lat: true, lng: true, accuracyM: true } }),
   ]);
+  // The newest proof for each step and kind: steps are sent one by one, and a redo replaces the old one.
+  // Older rows stay stored, so a rejected photo cannot be sent again.
+  const latest = new Map(all.map((p) => [`${p.step}:${p.kind}`, p]));
+  const proofs = [...latest.values()].sort((a, b) => a.step - b.step || a.createdAt.getTime() - b.createdAt.getTime());
   return {
     proofs: await Promise.all(
       proofs.map(async (p) => ({

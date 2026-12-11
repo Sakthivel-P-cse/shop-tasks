@@ -131,6 +131,8 @@ model Session {
   refreshHash     String
   prevRefreshHash String?
   rotatedAt       DateTime?
+  /// A replaced token was accepted once since the last normal refresh.
+  rescued         Boolean   @default(false)
   expiresAt       DateTime
   revokedAt       DateTime?
   createdAt       DateTime  @default(now())

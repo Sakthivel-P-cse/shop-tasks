@@ -27,7 +27,8 @@ async function reviewRun(
     throw new AppError("VALIDATION", "Enter a reason up to 500 characters");
   }
 
-  if (status === "PENDING") await refuseIfReceiveRun(runId);
+  // Sending back or excusing a stock count would leave the transfer impossible to receive.
+  if (status !== "APPROVED") await refuseIfReceiveRun(runId);
 
   return db.$transaction(async (tx) => {
     const run = await tx.taskRun.findUnique({ where: { id: runId }, select: publicRunSelect });

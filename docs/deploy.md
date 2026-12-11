@@ -13,6 +13,7 @@ Nothing is deployed yet. This runs the whole system on one Linux server with Doc
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | file storage login |
 | `S3_BUCKET`, `S3_REGION` | e.g. `shop-tasks-private`, `us-east-1` |
 | `S3_PUBLIC_ENDPOINT` | HTTPS address of the file storage that phones can reach |
+| `S3_ENDPOINT` | set by the compose file; only needed when running without it |
 | `DAILY_SUMMARY_AT` | optional, default `23:30` (India time) |
 | `INTEGRITY_REQUIRED` | keep `false` until Play Integrity / App Attest is set up |
 

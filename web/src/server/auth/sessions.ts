@@ -157,9 +157,9 @@ export async function refresh(token: string, now: Date, deviceId?: string): Prom
   const accessToken = await signAccess({ userId: session.userId, sessionId }, now);
   const hash = hashToken(token);
 
-  const rotateFrom = async (current: string): Promise<Tokens> => {
+  const rotateFrom = async (current: string, rescued = false): Promise<Tokens> => {
     const next = newRefreshToken(sessionId);
-    const won = await sessionsRepo.rotate(sessionId, current, hashToken(next), now, new Date(now.getTime() + REFRESH_TTL_MS));
+    const won = await sessionsRepo.rotate(sessionId, current, hashToken(next), now, new Date(now.getTime() + REFRESH_TTL_MS), rescued);
     return { accessToken, refreshToken: won ? next : null, sessionId };
   };
 
@@ -172,11 +172,13 @@ export async function refresh(token: string, now: Date, deviceId?: string): Prom
   if (justReplaced) return { accessToken, refreshToken: null, sessionId };
 
   // The newest token was never used, so the answer that carried it was probably lost: hand out another.
+  // Only once between normal refreshes, or a stolen token could take turns with the real one for ever.
   const lostReply =
+    !session.rescued &&
     hash === session.prevRefreshHash &&
     session.rotatedAt !== null &&
     now.getTime() - session.rotatedAt.getTime() <= LOST_REPLY_MS;
-  if (lostReply) return rotateFrom(session.refreshHash);
+  if (lostReply) return rotateFrom(session.refreshHash, true);
 
   // An old token came back: assume it was stolen and end everything.
   await sessionsRepo.revokeForUser(session.userId);
