@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
-import { notifySiteManagers } from "@/server/notify/service";
+import { notifySupervisors } from "@/server/notify/service";
 import { lockAssignee, OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "@/server/tasks/repo";
 
 const publicLeave = { include: { user: { select: { id: true, name: true } } } } as const;
@@ -67,10 +67,10 @@ export async function decideLeave(actor: AuthUser, id: string, approve: boolean)
         const runs = await tx.taskRun.updateManyAndReturn({
           where: { ...where, status: currentStatus },
           data: { ...clearReview, assigneeId: null, status: currentStatus === "IN_PROGRESS" ? "PENDING" : currentStatus },
-          select: { id: true, siteId: true },
+          select: { id: true, siteId: true, date: true },
         });
         for (const run of runs) {
-          await notifySiteManagers(run.siteId, {
+          await notifySupervisors({ siteId: run.siteId, personRole: user.role, date: run.date }, {
             kind: "RUN_UNASSIGNED",
             title: "Task needs reassignment",
             body: `${user.name} is on approved leave. Reassign this task.`,
