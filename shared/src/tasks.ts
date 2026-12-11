@@ -84,3 +84,32 @@ export interface PublicLeave {
   approvedById: string | null;
   user: { id: string; name: string };
 }
+
+export const readingSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  accuracyM: z.number().min(0).max(100_000),
+  mocked: z.boolean(),
+});
+
+export const evidenceSchema = z.object({
+  step: z.number().int().min(0).max(9),
+  kind: proofKindSchema,
+  photoKey: z.string().min(1).max(120).optional(),
+  location: readingSchema.optional(),
+  number: z.number().optional(),
+  scanned: z.string().min(1).max(200).optional(),
+});
+export type Evidence = z.infer<typeof evidenceSchema>;
+
+export const submitProofSchema = z.object({
+  /** Made by the phone for each send, so a repeated send is recognised. */
+  submissionId: z.uuid(),
+  nonce: z.string().min(1).max(100).optional(),
+  evidence: z.array(evidenceSchema).max(60).default([]),
+  integrityToken: z.string().min(1).max(10_000).optional(),
+});
+export type SubmitProof = z.infer<typeof submitProofSchema>;
+
+export const checkInSchema = z.object({ nonce: z.string().min(1).max(100), location: readingSchema });
+export const forceOutSchema = z.object({ reason: runReasonSchema });

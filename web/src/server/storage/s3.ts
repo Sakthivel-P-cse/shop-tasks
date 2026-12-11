@@ -32,6 +32,12 @@ export const storage: Storage = {
     });
   },
 
+  async read(Key, maxBytes) {
+    const res = await client.send(new GetObjectCommand({ Bucket, Key }));
+    if (!res.Body || (res.ContentLength ?? 0) > maxBytes) throw new Error("File is missing or too large");
+    return Buffer.from(await res.Body.transformToByteArray());
+  },
+
   async delete(Key) {
     await client.send(new DeleteObjectCommand({ Bucket, Key }));
   },

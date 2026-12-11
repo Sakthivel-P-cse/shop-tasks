@@ -11,7 +11,7 @@ export const POST = route(async (req) => {
     return cookieResponse(await refresh(fromCookie, new Date()));
   }
   const body: unknown = await req.json().catch(() => ({}));
-  const { refreshToken } = refreshSchema.parse(body);
+  const { refreshToken, deviceId } = refreshSchema.parse(body);
   if (!refreshToken) throw new AppError("UNAUTHENTICATED", "Please log in again");
-  return Response.json(await refresh(refreshToken, new Date()));
+  return Response.json(await refresh(refreshToken, new Date(), deviceId));
 });

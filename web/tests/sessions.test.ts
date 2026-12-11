@@ -59,14 +59,45 @@ it("two refreshes at once keep the user logged in", async () => {
   await expect(refresh(winners[0].refreshToken!, at(120))).resolves.toBeTruthy();
 });
 
-it("replaying an old token after 10s ends every session", async () => {
+it("a reply lost on a bad network does not log the user out", async () => {
+  const a = await login(web(), t0);
+  await refresh(a.refreshToken!, at(60)); // the phone never received this answer
+  const retry = await refresh(a.refreshToken!, at(15 * 60)); // it tries again with the token it still has
+  expect(retry.refreshToken).toBeTruthy();
+  await expect(refresh(retry.refreshToken!, at(20 * 60))).resolves.toBeTruthy();
+  expect(await db.auditLog.count({ where: { action: "REFRESH_REUSE" } })).toBe(0);
+});
+
+it("an old token that came back much later ends every session", async () => {
   const a = await login(web(), t0);
   const other = await login(web(), t0);
   const b = await refresh(a.refreshToken!, at(60));
-  await expect(refresh(a.refreshToken!, at(75))).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
-  await expect(refresh(b.refreshToken!, at(80))).rejects.toThrow();
-  await expect(refresh(other.refreshToken!, at(80))).rejects.toThrow();
+  await expect(refresh(a.refreshToken!, at(60 + 25 * 3600))).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+  await expect(refresh(b.refreshToken!, at(60 + 25 * 3600 + 5))).rejects.toThrow();
+  await expect(refresh(other.refreshToken!, at(60 + 25 * 3600 + 5))).rejects.toThrow();
   expect(await db.auditLog.count({ where: { action: "REFRESH_REUSE" } })).toBe(1);
+});
+
+it("a token replaced twice is theft, even within a day", async () => {
+  const a = await login(web(), t0);
+  const b = await refresh(a.refreshToken!, at(60));
+  await refresh(b.refreshToken!, at(120));
+  await expect(refresh(a.refreshToken!, at(180))).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+  expect(await db.auditLog.count({ where: { action: "REFRESH_REUSE" } })).toBe(1);
+});
+
+it("a phone token only works from the phone it was made for", async () => {
+  const a = await login(mobile("phone-1"), t0);
+  await expect(refresh(a.refreshToken!, at(60), "phone-2")).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+  await expect(refresh(a.refreshToken!, at(61), "phone-1")).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
+  expect(await db.auditLog.count({ where: { action: "REFRESH_DEVICE_MISMATCH" } })).toBe(1);
+});
+
+it("the right phone refreshes normally, and the web needs no device", async () => {
+  const p = await login(mobile("phone-1"), t0);
+  await expect(refresh(p.refreshToken!, at(60), "phone-1")).resolves.toBeTruthy();
+  const w = await login(web(), t0);
+  await expect(refresh(w.refreshToken!, at(60))).resolves.toBeTruthy();
 });
 
 it("expires after 30 idle days", async () => {

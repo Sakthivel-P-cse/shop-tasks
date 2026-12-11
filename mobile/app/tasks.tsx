@@ -3,6 +3,7 @@ import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { api } from "../lib/auth";
+import { queue } from "../lib/offline";
 import { Button, ErrorText, messageOf, styles } from "../lib/ui";
 
 const deadline = new Intl.DateTimeFormat("en-IN", {
@@ -20,6 +21,9 @@ export default function Tasks() {
     setLoading(true);
     setError("");
     try {
+      // Anything saved while offline goes first.
+      const { dropped } = await queue.flush();
+      if (dropped.length) setError(`Could not send a saved task: ${dropped[0].message}`);
       setRuns(await api.request<PublicRun[]>("/runs"));
     } catch (e) {
       setError(messageOf(e));

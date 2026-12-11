@@ -50,6 +50,72 @@ function Attachments({ runId }: { runId: string }) {
   );
 }
 
+interface Proofs {
+  proofs: {
+    id: string;
+    step: number;
+    kind: string;
+    photoUrl: string | null;
+    lat: number | null;
+    lng: number | null;
+    accuracyM: number | null;
+    number: number | null;
+    flagged: boolean;
+  }[];
+  attempts: { id: string; reason: string; at: string }[];
+}
+
+/** What the person sent: photos, where they were, numbers, and any refused tries. */
+function ProofDetails({ runId }: { runId: string }) {
+  const [data, setData] = useState<Proofs | null>(null);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setError("");
+    try {
+      setData(await api.request<Proofs>(`/runs/${runId}/proofs`));
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <button className="btn-light" onClick={load}>
+        {data ? "Refresh proof" : "Show proof"}
+      </button>
+      <ErrorText message={error} />
+      {data?.proofs.map((p) => (
+        <div key={p.id} className="text-sm">
+          <strong>Step {p.step + 1} · {p.kind.toLowerCase()}</strong>
+          {p.flagged && <span className="ml-2 rounded bg-amber-100 px-1">phone could not be verified</span>}
+          {p.photoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- short-lived private link, nothing to optimise
+            <img src={p.photoUrl} alt={`Proof photo for step ${p.step + 1}`} className="mt-1 max-h-60 rounded border" />
+          )}
+          {p.lat !== null && p.lng !== null && (
+            <a className="ml-2 text-blue-700 underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${p.lat},${p.lng}`}>
+              Map ({Math.round(p.accuracyM ?? 0)} m accuracy)
+            </a>
+          )}
+          {p.number !== null && <span className="ml-2">Number: {p.number}</span>}
+        </div>
+      ))}
+      {data?.proofs.length === 0 && <p className="text-sm text-slate-600">No proof was needed for this task.</p>}
+      {data && data.attempts.length > 0 && (
+        <div className="text-sm text-red-800">
+          Refused tries:
+          <ul>
+            {data.attempts.map((a) => (
+              <li key={a.id}>{clock.format(new Date(a.at))}: {a.reason}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ReviewPage() {
   const [runs, setRuns] = useState<PublicRun[] | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -154,6 +220,7 @@ export default function ReviewPage() {
               {run.steps.map((step, index) => <li key={index}>{step.name} · {step.proofs.join(", ")}</li>)}
             </ul>
             {(run.task.hasReferencePhoto || run.task.hasVoiceNote) && <Attachments runId={run.id} />}
+            <ProofDetails runId={run.id} />
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={selected.includes(run.id)} disabled={busy} onChange={(e) => {
                 const checked = e.target.checked;
