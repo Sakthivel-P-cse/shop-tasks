@@ -183,6 +183,8 @@ model Task {
   customerPhone     String?
   cashDue           Float?
   expectedCode      String?
+  /// The billing bill this delivery came from, if any.
+  billExternalId    String?
   assignMode        AssignMode @default(PERSON)
   active            Boolean    @default(true)
   runs              TaskRun[]

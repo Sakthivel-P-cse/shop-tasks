@@ -79,8 +79,11 @@ export async function onRunSubmitted(tx: Tx, runId: string, now: Date): Promise<
 }
 
 async function viewOf(actor: AuthUser, transfer: Transfer & { items: { code: string; name: string; sent: number; received: number | null }[]; fromSite: { name: string }; toSite: { name: string } }): Promise<TransferView> {
-  // Sent quantities go to the sender, to managers and to admins. Receiving staff count blind.
-  const seesSent = actor.role !== "STAFF" || actor.siteId === transfer.fromSiteId;
+  // Whoever may do the counting counts blind. Admins and the sending site see what was sent;
+  // the receiving manager sees it only once the count is in.
+  const counted = transfer.status === "RECEIVED" || transfer.status === "MISMATCH";
+  const seesSent =
+    actor.role === "ADMIN" || actor.siteId === transfer.fromSiteId || (actor.role === "MANAGER" && counted);
   return {
     id: transfer.id,
     fromSite: transfer.fromSite.name,
@@ -156,4 +159,10 @@ async function tellAboutMismatch(tx: Tx, id: string, fromSiteId: string, toSiteI
     data: admins.map(({ id: userId }) => ({ ...notification, userId, dedupeKey: `${notification.dedupeKey}:${userId}` })),
     skipDuplicates: true,
   });
+}
+
+/** A stock receive task is finished only by counting, so it cannot be failed or sent back. */
+export async function refuseIfReceiveRun(runId: string): Promise<void> {
+  const transfer = await db.transfer.findUnique({ where: { receiveRunId: runId }, select: { id: true } });
+  if (transfer) throw new AppError("CONFLICT", "Count this stock on the transfers screen");
 }

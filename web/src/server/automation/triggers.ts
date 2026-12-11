@@ -12,6 +12,10 @@ export interface TriggerPayload {
   key: string;
   siteId: string;
   details: string;
+  /** For deliveries: who and where, and the cash to collect in rupees. */
+  delivery?: { phone: string; address: string; lat: number; lng: number };
+  cashDue?: number;
+  billExternalId?: string;
 }
 
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -42,6 +46,12 @@ export async function emit(event: TriggerEvent, payload: TriggerPayload, now: Da
         repeat: "ONCE",
         startDate: istDate(now),
         deadlineTime: clock.format(dueAt),
+        customerPhone: payload.delivery?.phone,
+        address: payload.delivery?.address,
+        targetLat: payload.delivery?.lat,
+        targetLng: payload.delivery?.lng,
+        cashDue: payload.cashDue,
+        billExternalId: payload.billExternalId,
       },
     });
     const run = await tx.taskRun.create({

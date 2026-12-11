@@ -78,14 +78,15 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
       });
       updated += count;
     }
+    // In the same transaction: a bill is never saved without its delivery task.
+    for (const bill of bills) {
+      if (added.has(bill.externalId) && bill.type === "SALE") await onBillCreated(bill, sites.get(bill.site) as string, tx);
+    }
     const target = isUser(by) ? `${inserted.length} new, ${updated} changed` : `api-key:${by.apiKeyName}`;
     await audit({ actorId: isUser(by) ? by.id : undefined, action: "BILLS_IMPORTED", target }, tx);
     return new Set(inserted.map((r) => r.externalId));
   });
 
-  for (const b of bills) {
-    if (created.has(b.externalId) && b.type === "SALE" && b.delivery) await onBillCreated(b);
-  }
   return {
     created: created.size,
     updated,

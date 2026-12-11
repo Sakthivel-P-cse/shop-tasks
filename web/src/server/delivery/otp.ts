@@ -78,7 +78,18 @@ export async function settleDeliveryStep(
   if (count === 0) throw new AppError("CONFLICT", "This code was already used");
   if (run.cashDue !== null && cashGiven !== undefined && cashGiven !== run.cashDue) {
     const reason = `Cash ${cashGiven} entered, ${run.cashDue} due`;
-    await tx.taskRun.update({ where: { id: run.id }, data: { flagReason: reason } });
+    const { task } = await tx.taskRun.update({
+      where: { id: run.id },
+      data: { flagReason: reason },
+      select: { task: { select: { billExternalId: true } } },
+    });
+    // Show it in the billing audit too.
+    if (task.billExternalId) {
+      await tx.billRecord.updateMany({
+        where: { externalId: task.billExternalId, NOT: { flags: { has: "CASH_MISMATCH" } } },
+        data: { flags: { push: "CASH_MISMATCH" }, reviewedById: null },
+      });
+    }
     await notifySiteManagers(
       run.siteId,
       { kind: "CASH_MISMATCH", title: "Delivery cash does not match", body: reason, runId: run.id, dedupeKey: `cash:${run.id}` },

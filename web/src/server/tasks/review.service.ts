@@ -1,3 +1,4 @@
+import { refuseIfReceiveRun } from "@/server/transfers/service";
 import { runReasonSchema } from "@shop/shared";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -25,6 +26,8 @@ async function reviewRun(
   if (!parsed.success || (status !== "APPROVED" && parsed.data === null)) {
     throw new AppError("VALIDATION", "Enter a reason up to 500 characters");
   }
+
+  if (status === "PENDING") await refuseIfReceiveRun(runId);
 
   return db.$transaction(async (tx) => {
     const run = await tx.taskRun.findUnique({ where: { id: runId }, select: publicRunSelect });

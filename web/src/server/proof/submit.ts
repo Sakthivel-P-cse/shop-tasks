@@ -199,6 +199,10 @@ async function storeSend(
       }
       await audit({ actorId: actor.id, action: finished ? "RUN_SUBMITTED" : "STEP_SUBMITTED", target: run.id }, tx);
       if (finished) await publish("task.submitted", `task.submitted:${submissionId}`, { runId: run.id, siteId: run.siteId }, tx);
+      if (run.steps.some((s) => s.proofs.includes("OTP"))) {
+        const status = finished ? "SUBMITTED" : "IN_PROGRESS";
+        await publish("delivery.updated", `delivery.updated:${submissionId}`, { runId: run.id, siteId: run.siteId, status }, tx);
+      }
       return toPublicRun(await tx.taskRun.findUniqueOrThrow({ where: { id: run.id }, select: publicRunSelect }));
     });
   } catch (e) {
