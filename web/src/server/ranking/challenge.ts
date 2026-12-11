@@ -36,7 +36,8 @@ export async function challengeStandings(id: string): Promise<ChallengeStanding[
     bySite.set(run.site.name, entry);
   }
   return [...bySite.values()]
-    .map((s) => ({ site: s.site, percent: Math.round((s.onTime / s.counted) * 100) }))
-    .sort((a, b) => b.percent - a.percent || a.site.localeCompare(b.site))
-    .map((s, i) => ({ rank: i + 1, site: s.site, percent: s.percent, met: s.percent >= challenge.targetPercent }));
+    .map((s) => ({ site: s.site, ratio: (s.onTime / s.counted) * 100 }))
+    .sort((a, b) => b.ratio - a.ratio || a.site.localeCompare(b.site))
+    // Rounded down for display and judged on the exact ratio, so 79.8% never meets 80%.
+    .map((s, i) => ({ rank: i + 1, site: s.site, percent: Math.floor(s.ratio), met: s.ratio >= challenge.targetPercent }));
 }
