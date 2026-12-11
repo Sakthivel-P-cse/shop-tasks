@@ -15,7 +15,7 @@ function describe(c: Counts): string {
   return c.notEnded.length ? `${base} Not checked out: ${c.notEnded.join(", ")}.` : base;
 }
 
-async function countsFor(date: string, siteId?: string): Promise<Counts> {
+async function countsFor(date: string, now: Date, siteId?: string): Promise<Counts> {
   const [runs, shifts] = await Promise.all([
     db.taskRun.findMany({ where: { date, siteId }, select: { status: true, dueAt: true, submittedAt: true } }),
     db.shift.findMany({ where: { date, siteId, checkOutAt: null }, select: { user: { select: { name: true } } } }),
@@ -25,7 +25,10 @@ async function countsFor(date: string, siteId?: string): Promise<Counts> {
   return {
     done: handedIn.length - late,
     late,
-    missed: runs.filter((r) => r.status === "OVERDUE" || r.status === "FAILED" || r.status === "PENDING" || r.status === "IN_PROGRESS").length,
+    // A task whose deadline is still ahead is not missed yet.
+    missed: runs.filter(
+      (r) => r.status === "OVERDUE" || r.status === "FAILED" || ((r.status === "PENDING" || r.status === "IN_PROGRESS") && r.dueAt <= now),
+    ).length,
     waiting: runs.filter((r) => r.status === "SUBMITTED").length,
     notEnded: shifts.map((s) => s.user.name),
   };
@@ -45,7 +48,7 @@ export async function sendDailySummary(now: Date): Promise<void> {
     const key = siteId ?? "all";
     const dedupeKey = `summary:${date}:${person.id}`;
     if (await db.notification.findUnique({ where: { dedupeKey }, select: { id: true } })) continue;
-    if (!cache.has(key)) cache.set(key, countsFor(date, siteId));
+    if (!cache.has(key)) cache.set(key, countsFor(date, now, siteId));
     await db.notification.createMany({
       data: {
         userId: person.id,
