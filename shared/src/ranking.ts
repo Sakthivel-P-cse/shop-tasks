@@ -92,3 +92,12 @@ export interface PublicRedemption {
   reward: { id: string; name: string };
   user: { id: string; name: string };
 }
+
+export interface Insights {
+  /** Today, per branch. Excused tasks are left out. */
+  sites: { name: string; total: number; done: number; late: number; flagged: number }[];
+  /** Late or failed three or more times in the last seven days. */
+  oftenLate: { title: string; site: string; times: number }[];
+  /** Approved within seconds of being sent, five or more times in seven days. Admins only. */
+  quickApprovals: { reviewer: string; person: string; times: number }[];
+}

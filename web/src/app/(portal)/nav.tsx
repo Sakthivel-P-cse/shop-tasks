@@ -2,7 +2,7 @@
 
 import type { Me } from "@shop/shared";
 import {
-  ArrowLeftRight, Award, Bot, CalendarOff, ClipboardCheck, Download, Droplet, Gift, KeyRound, LayoutDashboard, LifeBuoy,
+  ArrowLeftRight, Award, Bot, CalendarOff, ChartColumn, ClipboardCheck, Download, Droplet, Gift, KeyRound, LayoutDashboard, LifeBuoy,
   ListChecks, LogOut, Menu, PlusCircle, Receipt, ScanEye, Store, Trophy, Truck, Upload, Users, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -14,6 +14,7 @@ type Item = [href: string, label: string, icon: LucideIcon, adminOnly?: boolean]
 const groups: [title: string, items: Item[]][] = [
   ["Today", [
     ["/board", "Board", LayoutDashboard],
+    ["/insights", "Insights", ChartColumn],
     ["/review", "Review", ClipboardCheck],
     ["/tasks", "New task", PlusCircle],
     ["/deliveries", "Deliveries", Truck],
