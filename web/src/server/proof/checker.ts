@@ -1,4 +1,4 @@
-import type { Evidence, ProofKind } from "@shop/shared";
+import type { Evidence, ProofKind, Step } from "@shop/shared";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AuthUser } from "@/server/auth/guard";
 import type { Storage } from "@/server/storage/storage";
@@ -10,8 +10,9 @@ export interface ProofContext {
     id: string;
     siteId: string;
     site: { lat: number; lng: number; radiusM: number };
-    task: { targetLat: number | null; targetLng: number | null };
+    task: { targetLat: number | null; targetLng: number | null; expectedCode: string | null };
   };
+  steps: Step[];
   now: Date;
   storage: Storage;
   isPhotoUsed(hash: string): Promise<boolean>;

@@ -3,6 +3,7 @@ import type { ProofKind } from "@shop/shared";
 import { isOwnedFileKey } from "@/server/storage/storage";
 import type { CheckResult, ProofChecker } from "./checker";
 import { checkLocation } from "./location";
+import { otpChecker } from "./otp";
 import { verifySiteQr } from "./site-qr";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -35,11 +36,12 @@ const photo: ProofChecker = {
 const location: ProofChecker = {
   kind: "LOCATION",
   needsNonce: true,
-  async check(e, { run }) {
+  async check(e, { run, steps }) {
     if (!e.location) return fail("Location is missing");
     const { targetLat, targetLng } = run.task;
+    const siteOnly = steps[e.step]?.target === "SITE";
     const target =
-      targetLat !== null && targetLng !== null
+      !siteOnly && targetLat !== null && targetLng !== null
         ? { lat: targetLat, lng: targetLng, radiusM: run.site.radiusM }
         : run.site;
     const result = checkLocation(e.location, target);
@@ -59,10 +61,16 @@ const location: ProofChecker = {
 
 const qr: ProofChecker = {
   kind: "QR",
-  // The code itself changes every 30 seconds, so it cannot be replayed later.
+  // The shop's code changes every 30 seconds, so it cannot be replayed later.
   needsNonce: false,
-  async check(e, { run, now }) {
-    if (!e.scanned || !verifySiteQr(run.siteId, e.scanned, now)) return fail("That code is not the shop code");
+  async check(e, { run, steps, now }) {
+    if (!e.scanned) return fail("Scan the code again");
+    if (run.task.expectedCode !== null) {
+      return e.scanned === run.task.expectedCode ? { ok: true, record: { scanned: e.scanned } } : fail("That is not the item for this task");
+    }
+    // A barcode step (scan ANY) keeps whatever was read; a shop step needs the shop's code.
+    const anyCode = steps[e.step]?.scan === "ANY";
+    if (!anyCode && !verifySiteQr(run.siteId, e.scanned, now)) return fail("That code is not the shop code");
     return { ok: true, record: { scanned: e.scanned } };
   },
 };
@@ -76,5 +84,12 @@ const number: ProofChecker = {
   },
 };
 
-// OTP arrives with delivery (phase 7); until then a task that needs it cannot be submitted.
-export const checkers: Partial<Record<ProofKind, ProofChecker>> = { CHECK: check, PHOTO: photo, LOCATION: location, QR: qr, NUMBER: number };
+// OTP is only accepted one step at a time: the whole-run submit refuses tasks that have it.
+export const checkers: Partial<Record<ProofKind, ProofChecker>> = {
+  CHECK: check,
+  PHOTO: photo,
+  LOCATION: location,
+  QR: qr,
+  NUMBER: number,
+  OTP: otpChecker,
+};

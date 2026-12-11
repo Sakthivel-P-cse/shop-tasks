@@ -7,6 +7,7 @@ export const env = z
     TOTP_ENC_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/),
     APP_ORIGIN: z.url(),
     CRON_SECRET: z.string().min(32),
+    DAILY_SUMMARY_AT: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default("23:30"),
     QR_SECRET: z.string().min(32),
     INTEGRITY_REQUIRED: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
     S3_ENDPOINT: z.url(),

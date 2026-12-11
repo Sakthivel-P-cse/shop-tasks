@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { istDate } from "@shop/shared";
 import type { Client, User } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
+import { notifySupervisors } from "@/server/notify/service";
 import { hashPassword, verifyPassword } from "./password";
 import { sessionsRepo } from "./sessions.repo";
 import { hashToken, newRefreshToken, signAccess } from "./tokens";
@@ -93,7 +95,21 @@ async function bindDevice(userId: string, deviceId: string): Promise<void> {
     create: { userId, deviceId },
     update: changed ? { deviceId, pushToken: null } : {},
   });
-  if (changed) await audit({ actorId: userId, action: "DEVICE_REPLACED", target: userId, deviceId });
+  if (!changed) return;
+  await audit({ actorId: userId, action: "DEVICE_REPLACED", target: userId, deviceId });
+  await alertNewPhone(userId, deviceId);
+}
+
+async function alertNewPhone(userId: string, deviceId: string): Promise<void> {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, role: true, siteId: true } });
+  if (!user.siteId) return;
+  const now = new Date();
+  await notifySupervisors({ siteId: user.siteId, personRole: user.role, date: istDate(now) }, {
+    kind: "NEW_PHONE",
+    title: "New phone",
+    body: `${user.name} logged in on a different phone.`,
+    dedupeKey: `new-phone:${userId}:${deviceId}:${istDate(now)}`,
+  });
 }
 
 export async function login(input: LoginInput, now: Date): Promise<Tokens> {
@@ -141,9 +157,9 @@ export async function refresh(token: string, now: Date, deviceId?: string): Prom
   const accessToken = await signAccess({ userId: session.userId, sessionId }, now);
   const hash = hashToken(token);
 
-  const rotateFrom = async (current: string): Promise<Tokens> => {
+  const rotateFrom = async (current: string, rescued = false): Promise<Tokens> => {
     const next = newRefreshToken(sessionId);
-    const won = await sessionsRepo.rotate(sessionId, current, hashToken(next), now, new Date(now.getTime() + REFRESH_TTL_MS));
+    const won = await sessionsRepo.rotate(sessionId, current, hashToken(next), now, new Date(now.getTime() + REFRESH_TTL_MS), rescued);
     return { accessToken, refreshToken: won ? next : null, sessionId };
   };
 
@@ -156,11 +172,13 @@ export async function refresh(token: string, now: Date, deviceId?: string): Prom
   if (justReplaced) return { accessToken, refreshToken: null, sessionId };
 
   // The newest token was never used, so the answer that carried it was probably lost: hand out another.
+  // Only once between normal refreshes, or a stolen token could take turns with the real one for ever.
   const lostReply =
+    !session.rescued &&
     hash === session.prevRefreshHash &&
     session.rotatedAt !== null &&
     now.getTime() - session.rotatedAt.getTime() <= LOST_REPLY_MS;
-  if (lostReply) return rotateFrom(session.refreshHash);
+  if (lostReply) return rotateFrom(session.refreshHash, true);
 
   // An old token came back: assume it was stolen and end everything.
   await sessionsRepo.revokeForUser(session.userId);
@@ -168,7 +186,20 @@ export async function refresh(token: string, now: Date, deviceId?: string): Prom
   throw signedOut();
 }
 
-export const logout = (sessionId: string): Promise<void> => sessionsRepo.revoke(sessionId);
+/** A shared phone must stop getting the previous person's reminders. */
+const forgetPushToken = async (userId: string): Promise<void> => {
+  await db.device.updateMany({ where: { userId }, data: { pushToken: null } });
+};
 
-export const revokeAllSessions = (userId: string, exceptSessionId?: string): Promise<void> =>
-  sessionsRepo.revokeForUser(userId, { exceptId: exceptSessionId });
+export async function logout(sessionId: string): Promise<void> {
+  const session = await sessionsRepo.findWithUser(sessionId);
+  await sessionsRepo.revoke(sessionId);
+  if (session?.client === "MOBILE") await forgetPushToken(session.userId);
+}
+
+export async function revokeAllSessions(userId: string, exceptSessionId?: string): Promise<void> {
+  await sessionsRepo.revokeForUser(userId, { exceptId: exceptSessionId });
+  // Keep the push address only if the phone is the session that survives.
+  const phoneStillSignedIn = await db.session.count({ where: { userId, client: "MOBILE", revokedAt: null } });
+  if (!phoneStillSignedIn) await forgetPushToken(userId);
+}

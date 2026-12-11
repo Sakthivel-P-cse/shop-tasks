@@ -1,12 +1,14 @@
 import { istDate, runReasonSchema, type Evidence } from "@shop/shared";
 import type { Shift } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { isOnLeave } from "@/server/leave/service";
 import { checkLocation } from "@/server/proof/location";
 import { consumeNonce } from "@/server/proof/nonce";
+import { requireGenuineApp, type SubmitDeps } from "@/server/proof/submit";
 import { OPEN_RUN_STATUSES } from "@/server/tasks/repo";
 
 type Reading = NonNullable<Evidence["location"]>;
@@ -25,10 +27,16 @@ export async function isCheckedIn(userId: string, now: Date): Promise<boolean> {
   return shift !== null && shift.checkOutAt === null;
 }
 
-export async function checkIn(actor: AuthUser, input: { nonce: string; location: Reading }, now: Date): Promise<Shift> {
+export async function checkIn(
+  actor: AuthUser,
+  input: { nonce: string; location: Reading; integrityToken?: string },
+  now: Date,
+  deps: SubmitDeps = {},
+): Promise<Shift> {
   if (!actor.siteId) throw new AppError("FORBIDDEN", "You are not assigned to a site");
   const date = istDate(now);
   const existing = await db.shift.findUnique({ where: { userId_date: { userId: actor.id, date } } });
+  if (existing?.checkOutAt) throw new AppError("CONFLICT", "Your day has already ended");
   if (existing) return existing;
   if (await isOnLeave(actor.id, date)) throw new AppError("CONFLICT", "You are on approved leave today");
 
@@ -36,6 +44,7 @@ export async function checkIn(actor: AuthUser, input: { nonce: string; location:
   if (!(await consumeNonce(input.nonce, actor.id, "CHECKIN", now))) {
     throw new AppError("FORBIDDEN", "The one-time code is missing, used or too old. Try again");
   }
+  if (deps.integrityRequired ?? env.INTEGRITY_REQUIRED) await requireGenuineApp(input, deps.verifier);
   const result = checkLocation(input.location, site);
   if (!result.ok) {
     const message = { MOCKED: "Fake location detected", INACCURATE: "Location is not precise enough. Move near a window and try again", OUT_OF_RANGE: "You are not at the shop" }[result.reason];

@@ -96,10 +96,16 @@ export default function TasksPage() {
       title: values.title,
       details: values.details,
       siteId,
-      assigneeId: values.assigneeId || undefined,
+      assigneeId: values.assigneeId === "AUTO" ? undefined : values.assigneeId || undefined,
+      assignMode: values.assigneeId === "AUTO" ? "AUTO" : undefined,
       deadlineTime: values.deadlineTime,
       repeat: values.repeat,
       startToday: values.startToday === "on",
+      address: values.address || undefined,
+      customerPhone: values.customerPhone || undefined,
+      targetLat: values.targetLat ? Number(values.targetLat) : undefined,
+      targetLng: values.targetLng ? Number(values.targetLng) : undefined,
+      cashDue: values.cashDue ? Number(values.cashDue) : undefined,
     });
     setError("");
     setSaved("");
@@ -164,6 +170,7 @@ export default function TasksPage() {
               <Field label="Assignee">
                 <select key={siteId} className="input" name="assigneeId" disabled={!siteId}>
                   <option value="">Open to the whole site</option>
+                  <option value="AUTO">Automatic (fewest open tasks)</option>
                   {assignees?.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
                 </select>
               </Field>
@@ -174,7 +181,27 @@ export default function TasksPage() {
                 <select className="input" name="repeat">
                   <option value="ONCE">One time</option>
                   <option value="DAILY">Daily</option>
+                  <option value="WEEKLY">Weekly (same weekday)</option>
+                  <option value="MONTHLY">Monthly (same day)</option>
                 </select>
+              </Field>
+            </div>
+            <p className="text-sm text-slate-600">For a delivery, fill these in. The customer gets a code by SMS (not yet live).</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Delivery address (optional)">
+                <input className="input" name="address" maxLength={200} />
+              </Field>
+              <Field label="Customer phone (optional)">
+                <input className="input" name="customerPhone" inputMode="tel" />
+              </Field>
+              <Field label="Customer map point, latitude (optional)">
+                <input className="input" name="targetLat" inputMode="decimal" />
+              </Field>
+              <Field label="Customer map point, longitude (optional)">
+                <input className="input" name="targetLng" inputMode="decimal" />
+              </Field>
+              <Field label="Cash due (optional)">
+                <input className="input" name="cashDue" inputMode="decimal" />
               </Field>
             </div>
             <label className="flex items-center gap-2 text-sm">
@@ -220,12 +247,19 @@ export default function TasksPage() {
 interface TaskRow {
   id: string;
   title: string;
-  repeat: "ONCE" | "DAILY";
+  repeat: "ONCE" | "DAILY" | "WEEKLY" | "MONTHLY";
   deadlineTime: string;
   active: boolean;
 }
 
 /** Every task, so a daily one made by mistake can be stopped. */
+const repeatLabel: Record<TaskRow["repeat"], string> = {
+  ONCE: "once",
+  DAILY: "every day",
+  WEEKLY: "every week",
+  MONTHLY: "every month",
+};
+
 function TaskList() {
   const [tasks, setTasks] = useState<TaskRow[] | null>(null);
   const [error, setError] = useState("");
@@ -260,7 +294,7 @@ function TaskList() {
         {tasks?.map((t) => (
           <li key={t.id} className="flex items-center justify-between py-2">
             <span>
-              {t.title} · {t.repeat === "DAILY" ? "every day" : "once"} · due {t.deadlineTime}
+              {t.title} · {repeatLabel[t.repeat]} · due {t.deadlineTime}
               {!t.active && <em className="ml-2 text-slate-500">stopped</em>}
             </span>
             <button className="btn-light" onClick={() => toggle(t)}>

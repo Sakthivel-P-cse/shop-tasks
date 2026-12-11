@@ -115,3 +115,9 @@ it("a shift left open overnight is closed as incomplete and the manager is told 
   expect(await db.shift.findFirstOrThrow().then((s) => s.checkOutAt)).not.toBeNull();
   expect(await db.notification.count({ where: { userId: org.managerA.user.id } })).toBe(1);
 });
+
+it("checking in again after ending the day is refused, not silently ignored", async () => {
+  await arrive();
+  await endDay(staff(), evening);
+  await expect(arrive(org.staffA.user, evening)).rejects.toMatchObject({ code: "CONFLICT" });
+});

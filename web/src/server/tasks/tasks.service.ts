@@ -1,4 +1,4 @@
-import { addDays, istDate, istDateTime, type TaskCreate } from "@shop/shared";
+import { normalizePhone, addDays, istDate, istDateTime, type Step, type TaskCreate } from "@shop/shared";
 import type { Prisma, Task } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -7,6 +7,7 @@ import type { AuthUser } from "@/server/auth/guard";
 import { isOnLeave } from "@/server/leave/service";
 import { notifySupervisors } from "@/server/notify/service";
 import { isOwnedFileKey } from "@/server/storage/storage";
+import { occursOn } from "./schedule";
 import { lockAssignee } from "./repo";
 
 const taskTypeSteps = { taskType: { select: { steps: true } } } satisfies Prisma.TaskInclude;
@@ -18,6 +19,8 @@ function eligibleTasks(date: string): Prisma.TaskWhereInput {
     OR: [
       { repeat: "DAILY", runs: { none: { date } } },
       { repeat: "ONCE", runs: { none: {} } },
+      // Weekly and monthly are narrowed by date in code, see occursOn.
+      { repeat: { in: ["WEEKLY", "MONTHLY"] }, runs: { none: { date } } },
     ],
   };
 }
@@ -52,16 +55,18 @@ async function materializeTask(
   }
 }
 
-export async function materializeRuns(date: string): Promise<number> {
-  const eligible = eligibleTasks(date);
-  const tasks = await db.task.findMany({ where: eligible, select: { id: true } });
+/** `dueBy` ("HH:mm") limits the work to tasks whose deadline is no later than that. */
+export async function materializeRuns(date: string, dueBy?: string): Promise<number> {
+  const eligible: Prisma.TaskWhereInput = { ...eligibleTasks(date), ...(dueBy && { deadlineTime: { lte: dueBy } }) };
+  const tasks = await db.task.findMany({ where: eligible, select: { id: true, repeat: true, startDate: true } });
   let created = 0;
-  for (const { id } of tasks) {
+  for (const { id, repeat, startDate } of tasks) {
+    if (!occursOn({ repeat, startDate }, date)) continue;
     created += await db.$transaction(async (tx) => {
       // A unique date alone cannot stop two schedulers from creating a one-off on different dates.
       await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${id} FOR UPDATE`;
       const task = await tx.task.findFirst({ where: { id, ...eligible }, include: taskTypeSteps });
-      if (!task) return 0;
+      if (!task || !occursOn(task, date)) return 0;
       const assignee = task.assigneeId ? await lockAssignee(tx, task.assigneeId) : null;
       await materializeTask(tx, task, task.taskType.steps, date, assignee);
       return 1;
@@ -78,10 +83,14 @@ export async function createTask(
 ): Promise<Task> {
   if (actor.role === "STAFF") throw new AppError("FORBIDDEN", "You are not allowed to assign tasks");
   if (actor.role === "MANAGER" && input.siteId !== actor.siteId) throw new AppError("NOT_FOUND", "Site not found");
-  const { startToday, ...data } = input;
+  const { startToday, customerPhone, ...rest } = input;
+  const data = { ...rest, customerPhone: customerPhone ? normalizePhone(customerPhone) : null };
   const today = istDate(now);
   if (startToday && istDateTime(today, data.deadlineTime) < now) {
     throw new AppError("VALIDATION", "Today's deadline has already passed");
+  }
+  if (data.assignMode === "AUTO" && data.assigneeId) {
+    throw new AppError("VALIDATION", "An automatic task is not given to one person in advance");
   }
   if (data.referencePhotoKey && !isOwnedFileKey(data.referencePhotoKey, "reference", actor.id)) {
     throw new AppError("VALIDATION", "Choose a reference photo you uploaded");
@@ -96,6 +105,9 @@ export async function createTask(
     }
     const type = await client.taskType.findFirst({ where: { id: data.taskTypeId, active: true }, select: { steps: true } });
     if (!type) throw new AppError("NOT_FOUND", "Task type not found");
+    if ((type.steps as Step[]).some((s) => s.proofs.includes("OTP")) && !data.customerPhone) {
+      throw new AppError("VALIDATION", "A delivery needs the customer's phone number");
+    }
 
     let assignee = null;
     if (data.assigneeId) {

@@ -1,7 +1,9 @@
+import { refuseIfReceiveRun } from "@/server/transfers/service";
 import { runReasonSchema } from "@shop/shared";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
+import { publish } from "@/server/integrations/webhooks";
 import type { AuthUser } from "@/server/auth/guard";
 import { notify } from "@/server/notify/service";
 import { lockAssignee, OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "./repo";
@@ -25,12 +27,16 @@ async function reviewRun(
     throw new AppError("VALIDATION", "Enter a reason up to 500 characters");
   }
 
+  // Sending back or excusing a stock count would leave the transfer impossible to receive.
+  if (status !== "APPROVED") await refuseIfReceiveRun(runId);
+
   return db.$transaction(async (tx) => {
     const run = await tx.taskRun.findUnique({ where: { id: runId }, select: publicRunSelect });
     const notFound = new AppError("NOT_FOUND", "Run not found");
     if (!run || (actor.role === "MANAGER" && run.siteId !== actor.siteId)) throw notFound;
     if (run.assigneeId === actor.id) throw new AppError("FORBIDDEN", "You cannot review your own run");
-    if (actor.role === "MANAGER") {
+    // A run nobody holds (for example after leave) can still be excused by the site manager.
+    if (actor.role === "MANAGER" && !(status === "EXCUSED" && !run.assigneeId)) {
       const assignee = run.assigneeId ? await lockAssignee(tx, run.assigneeId) : null;
       if (assignee?.role !== "STAFF" || assignee.siteId !== run.siteId) throw notFound;
     }
@@ -38,6 +44,8 @@ async function reviewRun(
     const allowed = status === "EXCUSED" ? [...OPEN_RUN_STATUSES, "FAILED", "SUBMITTED"] : ["SUBMITTED"];
     if (!allowed.includes(run.status)) throw new AppError("CONFLICT", "This run cannot be reviewed in its current status");
 
+    // A rejected delivery is done again from the start: a new code, a new count of attempts, no old cash flag.
+    if (status === "PENDING") await tx.deliveryOtp.deleteMany({ where: { runId } });
     const [updated] = await tx.taskRun.updateManyAndReturn({
       where: { id: runId, siteId: run.siteId, assigneeId: run.assigneeId, status: run.status, submittedAt: run.submittedAt },
       data: {
@@ -45,7 +53,14 @@ async function reviewRun(
         reviewedById: actor.id,
         reviewedAt: now,
         reason: parsed.data,
-        ...(status === "PENDING" && { submittedAt: null, escalatedAt: null }),
+        ...(status === "PENDING" && {
+          submittedAt: null,
+          escalatedAt: null,
+          stepsDone: 0,
+          flagReason: null,
+          rejectedById: actor.id,
+          rejectedAt: now,
+        }),
       },
       select: publicRunSelect,
     });
@@ -61,6 +76,9 @@ async function reviewRun(
       }, tx);
     }
     await audit({ actorId: actor.id, action: actions[status], target: runId }, tx);
+    if (status === "APPROVED") {
+      await publish("task.approved", `task.approved:${runId}:${run.submittedAt?.toISOString()}`, { runId, siteId: run.siteId }, tx);
+    }
     return toPublicRun(updated);
   });
 }

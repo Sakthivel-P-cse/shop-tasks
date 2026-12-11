@@ -8,14 +8,14 @@ import { audit } from "@/server/audit";
 
 const key = Buffer.from(env.TOTP_ENC_KEY, "hex");
 
-function encrypt(text: string): string {
+export function encrypt(text: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const data = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
   return [iv, cipher.getAuthTag(), data].map((b) => b.toString("base64")).join(".");
 }
 
-function decrypt(stored: string): string {
+export function decrypt(stored: string): string {
   const [iv, tag, data] = stored.split(".").map((p) => Buffer.from(p, "base64"));
   const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);

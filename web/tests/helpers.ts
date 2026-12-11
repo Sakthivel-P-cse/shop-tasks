@@ -6,8 +6,9 @@ import { db } from "@/lib/db";
 
 export async function resetDb(): Promise<void> {
   await db.$executeRawUnsafe(
-    'TRUNCATE "AuditLog", "Session", "Device", "User", "Site", "TaskType", "Task", "TaskRun", "Leave", "Notification", "ProofNonce", "Submission", "Proof", "ProofAttempt", "Shift" CASCADE',
+    'TRUNCATE "AuditLog", "Session", "Device", "User", "Site", "TaskType", "Task", "TaskRun", "Leave", "Notification", "ProofNonce", "Submission", "Proof", "ProofAttempt", "Shift", "TicketRoute", "Ticket", "TicketComment", "DeliveryOtp", "Position", "TransferItem", "Transfer", "TriggerRule", "TriggeredEvent", "SpotCheckSetting", "Badge", "Challenge", "PointEntry", "Redemption", "Reward" CASCADE',
   );
+  await db.$executeRawUnsafe('TRUNCATE "ApiKey", "Webhook", "WebhookDelivery", "BillRecord" CASCADE');
 }
 
 let phoneCounter = 0;

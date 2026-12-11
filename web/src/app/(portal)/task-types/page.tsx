@@ -40,7 +40,7 @@ function TypeForm({
           current ? `/task-types/${current.id}` : "/task-types",
           {
             name: values.name,
-            steps: steps.map(({ name, proofs }) => ({ name, proofs })),
+            steps: steps.map(({ name, proofs, target, scan }) => ({ name, proofs, target, scan })),
             trackLocation: values.trackLocation === "on",
             active: values.active === "on",
           },
@@ -91,6 +91,23 @@ function TypeForm({
                 </label>
               ))}
             </fieldset>
+            {step.proofs.includes("LOCATION") && (
+              <Field label="Location is checked against">
+                <select className="input" value={step.target ?? ""} onChange={(e) => updateStep(step.id, { target: (e.target.value || undefined) as "SITE" | "TASK" | undefined })}>
+                  <option value="">The task&apos;s map point if it has one, else the shop</option>
+                  <option value="SITE">The shop</option>
+                  <option value="TASK">The task&apos;s map point (customer)</option>
+                </select>
+              </Field>
+            )}
+            {step.proofs.includes("QR") && (
+              <Field label="Code scanned">
+                <select className="input" value={step.scan ?? "SITE"} onChange={(e) => updateStep(step.id, { scan: e.target.value as "SITE" | "ANY" })}>
+                  <option value="SITE">The shop&apos;s screen code</option>
+                  <option value="ANY">Any barcode (the value is kept)</option>
+                </select>
+              </Field>
+            )}
             {steps.length > 1 && (
               <button
                 type="button"

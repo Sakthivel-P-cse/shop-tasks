@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePhone } from "./phone";
 
 export const proofKindSchema = z.enum(["CHECK", "PHOTO", "LOCATION", "QR", "NUMBER", "OTP"]);
 export type ProofKind = z.infer<typeof proofKindSchema>;
@@ -8,12 +9,23 @@ const stepSchema = z.object({
   proofs: z.array(proofKindSchema).min(1).max(6).refine((proofs) => new Set(proofs).size === proofs.length, {
     message: "Choose each proof once per step",
   }),
+  /** LOCATION only: SITE checks the shop, TASK checks the task's own point (the customer's address). */
+  target: z.enum(["SITE", "TASK"]).optional(),
+  /** QR only: ANY accepts a product barcode and stores it; SITE (default) needs the shop's code. */
+  scan: z.enum(["SITE", "ANY"]).optional(),
 });
 export type Step = z.infer<typeof stepSchema>;
 
 export const taskTypeSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
-  steps: z.array(stepSchema).min(1).max(10),
+  steps: z
+    .array(stepSchema)
+    .min(1)
+    .max(10)
+    .refine(
+      (steps) => !steps.some((s) => s.proofs.includes("OTP")) || steps.every((s) => s.proofs.every((p) => p !== "PHOTO" && p !== "QR")),
+      "A delivery with a customer code cannot also ask for photos or code scans",
+    ),
   trackLocation: z.boolean().optional(),
   active: z.boolean().optional(),
 });
@@ -31,12 +43,22 @@ export const taskCreateSchema = z.object({
   siteId: z.uuid(),
   assigneeId: z.uuid().nullish(),
   deadlineTime: deadlineTimeSchema,
-  repeat: z.enum(["ONCE", "DAILY"]),
+  repeat: z.enum(["ONCE", "DAILY", "WEEKLY", "MONTHLY"]),
+  /** AUTO: the checked-in staff member with the fewest open tasks gets it. */
+  assignMode: z.enum(["PERSON", "SITE_OPEN", "AUTO"]).optional(),
   startToday: z.boolean().optional(),
   referencePhotoKey: z.string().min(1).max(120).nullish(),
   voiceNoteKey: z.string().min(1).max(120).nullish(),
   targetLat: z.number().min(-90).max(90).nullish(),
   targetLng: z.number().min(-180).max(180).nullish(),
+  address: z.string().trim().min(1).max(200).nullish(),
+  customerPhone: z
+    .string()
+    .nullish()
+    .refine((v) => !v || normalizePhone(v) !== null, "Not a valid Indian mobile number"),
+  cashDue: z.number().min(0).max(10_000_000).nullish(),
+  /** The code a QR step must match, e.g. a product barcode. */
+  expectedCode: z.string().trim().min(1).max(200).nullish(),
 });
 export type TaskCreate = z.infer<typeof taskCreateSchema>;
 
@@ -59,6 +81,12 @@ export interface PublicRun {
   siteId: string;
   assigneeId: string | null;
   steps: Step[];
+  /** How many steps are done; the next step to submit has this index. */
+  stepsDone: number;
+  /** An automatic task that its holder has not accepted yet. */
+  needsAccept: boolean;
+  /** Set when a delivery's cash does not match what was due. */
+  flagReason: string | null;
   dueAt: string;
   status: RunStatus;
   submittedAt: string | null;
@@ -72,6 +100,12 @@ export interface PublicRun {
     details: string;
     hasReferencePhoto: boolean;
     hasVoiceNote: boolean;
+    address: string | null;
+    cashDue: number | null;
+    /** Only the assignee, managers and admins receive this. */
+    customerPhone: string | null;
+    /** Made by the system (an event or a spot check), not by a person. */
+    automatic: boolean;
   };
 }
 
@@ -92,6 +126,10 @@ export const readingSchema = z.object({
   mocked: z.boolean(),
 });
 
+/** What the delivery screen sends while it is open. */
+export const positionSchema = readingSchema.pick({ lat: true, lng: true, accuracyM: true });
+export type Position = z.infer<typeof positionSchema>;
+
 export const evidenceSchema = z.object({
   step: z.number().int().min(0).max(9),
   kind: proofKindSchema,
@@ -99,6 +137,8 @@ export const evidenceSchema = z.object({
   location: readingSchema.optional(),
   number: z.number().optional(),
   scanned: z.string().min(1).max(200).optional(),
+  /** The six digits the customer gives (OTP). */
+  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code").optional(),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 
@@ -111,5 +151,18 @@ export const submitProofSchema = z.object({
 });
 export type SubmitProof = z.infer<typeof submitProofSchema>;
 
-export const checkInSchema = z.object({ nonce: z.string().min(1).max(100), location: readingSchema });
+/** One step's send. The step number comes from the URL. */
+export const submitStepSchema = z.object({
+  submissionId: z.uuid(),
+  nonce: z.string().min(1).max(100).optional(),
+  evidence: z.array(evidenceSchema.omit({ step: true })).max(20).default([]),
+  integrityToken: z.string().min(1).max(10_000).optional(),
+});
+export type SubmitStep = z.infer<typeof submitStepSchema>;
+
+export const checkInSchema = z.object({
+  nonce: z.string().min(1).max(100),
+  location: readingSchema,
+  integrityToken: z.string().min(1).max(10_000).optional(),
+});
 export const forceOutSchema = z.object({ reason: runReasonSchema });
