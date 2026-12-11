@@ -46,8 +46,8 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
   if (errors.length) throw new AppError("VALIDATION", "Nothing was imported. Fix these rows", errors);
 
   const fresh = bills.filter((b) => !existing.has(b.externalId));
-  const changed = bills.filter((b) => existing.get(b.externalId) && existing.get(b.externalId)?.type !== b.type);
 
+  let updated = 0;
   const created = await db.$transaction(async (tx: Prisma.TransactionClient) => {
     const inserted = fresh.length
       ? await tx.billRecord.createManyAndReturn({
@@ -66,13 +66,19 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
           skipDuplicates: true,
         })
       : [];
-    for (const b of changed) {
-      await tx.billRecord.update({
-        where: { externalId: b.externalId },
-        data: { type: b.type, flags: flagsFor(b, FLAG_SETTINGS) },
+    // Decided after the insert, so a copy of the same bill arriving at the same moment is not lost.
+    // A cancellation or refund is never turned back into a sale by an older copy.
+    const added = new Set(inserted.map((r) => r.externalId));
+    updated = 0;
+    for (const b of bills) {
+      if (added.has(b.externalId) || b.type === "SALE") continue;
+      const { count } = await tx.billRecord.updateMany({
+        where: { externalId: b.externalId, type: { not: b.type } },
+        data: { type: b.type, flags: flagsFor(b, FLAG_SETTINGS), reviewedById: null },
       });
+      updated += count;
     }
-    const target = isUser(by) ? `${inserted.length} new, ${changed.length} changed` : `api-key:${by.apiKeyName}`;
+    const target = isUser(by) ? `${inserted.length} new, ${updated} changed` : `api-key:${by.apiKeyName}`;
     await audit({ actorId: isUser(by) ? by.id : undefined, action: "BILLS_IMPORTED", target }, tx);
     return new Set(inserted.map((r) => r.externalId));
   });
@@ -82,7 +88,7 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
   }
   return {
     created: created.size,
-    updated: changed.length,
+    updated,
     unmapped: [...new Set(bills.filter((b) => !people.has(b.billingUserId)).map((b) => b.billingUserId))],
   };
 }

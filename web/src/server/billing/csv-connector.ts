@@ -14,7 +14,13 @@ interface RowError {
   message: string;
 }
 
-const money = (v: string): number | undefined => (/^\d+(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 100) : undefined);
+// Paise are stored as a 32-bit number, which allows about 2.1 crore rupees per bill.
+const MAX_PAISE = 2_147_483_647;
+const money = (v: string): number | undefined => {
+  if (!/^\d+(\.\d{1,2})?$/.test(v)) return undefined;
+  const paise = Math.round(Number(v) * 100);
+  return paise <= MAX_PAISE ? paise : undefined;
+};
 
 function toBill(row: number, r: Row): BillInput | string {
   const problems: string[] = [];
