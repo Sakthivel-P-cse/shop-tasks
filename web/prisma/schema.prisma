@@ -47,18 +47,20 @@ enum LeaveStatus {
 }
 
 model Site {
-  id      String    @id @default(uuid())
-  name    String    @unique
-  kind    SiteKind
-  lat     Float
-  lng     Float
-  radiusM Int       @default(100)
-  active  Boolean   @default(true)
-  users   User[]
-  tasks   Task[]
-  runs    TaskRun[]
-  shifts  Shift[]
-  tickets Ticket[]
+  id           String     @id @default(uuid())
+  name         String     @unique
+  kind         SiteKind
+  lat          Float
+  lng          Float
+  radiusM      Int        @default(100)
+  active       Boolean    @default(true)
+  users        User[]
+  tasks        Task[]
+  runs         TaskRun[]
+  shifts       Shift[]
+  tickets      Ticket[]
+  transfersOut Transfer[] @relation("TransferFrom")
+  transfersIn  Transfer[] @relation("TransferTo")
 }
 
 model User {
@@ -414,4 +416,43 @@ model TicketComment {
   at       DateTime @default(now())
 
   @@index([ticketId])
+}
+
+enum TransferStatus {
+  PENDING
+  DISPATCHED
+  RECEIVED
+  MISMATCH
+}
+
+/** Stock sent from one site to another. The receiving site never sees `sent` until it has counted. */
+model Transfer {
+  id            String         @id @default(uuid())
+  fromSiteId    String
+  fromSite      Site           @relation("TransferFrom", fields: [fromSiteId], references: [id])
+  toSiteId      String
+  toSite        Site           @relation("TransferTo", fields: [toSiteId], references: [id])
+  status        TransferStatus @default(PENDING)
+  createdById   String
+  dispatchRunId String?        @unique
+  receiveRunId  String?        @unique
+  receivedById  String?
+  receivedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  items         TransferItem[]
+
+  @@index([toSiteId, status])
+  @@index([fromSiteId])
+}
+
+model TransferItem {
+  id         String   @id @default(uuid())
+  transferId String
+  transfer   Transfer @relation(fields: [transferId], references: [id])
+  code       String
+  name       String
+  sent       Int
+  received   Int?
+
+  @@unique([transferId, code])
 }

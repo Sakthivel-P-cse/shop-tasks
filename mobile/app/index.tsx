@@ -59,6 +59,7 @@ export default function Home() {
           </Text>
           {me.role !== "ADMIN" && <Button title="Check in / end my day" onPress={() => router.push("/checkin")} />}
           <Button title="Today's tasks" onPress={() => router.push("/tasks")} />
+          <Button title="Incoming stock" onPress={() => router.push("/transfers")} />
           {me.role !== "ADMIN" && <Button title="Leave" onPress={() => router.push("/leave")} />}
           {me.role !== "STAFF" && (
             <>

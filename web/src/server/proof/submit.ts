@@ -8,6 +8,7 @@ import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { sendDeliveryOtp, settleDeliveryStep } from "@/server/delivery/otp";
 import { type SmsSender } from "@/server/notify/sms";
+import { onRunSubmitted } from "@/server/transfers/service";
 import { storage } from "@/server/storage/storage";
 import { OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "@/server/tasks/repo";
 import { checkers } from "./checkers";
@@ -55,6 +56,9 @@ async function loadRun(actor: AuthUser, runId: string) {
     },
   });
   if (!run) throw notFound();
+  if (await db.transfer.findUnique({ where: { receiveRunId: runId }, select: { id: true } })) {
+    throw new AppError("VALIDATION", "Count this stock on the transfers screen");
+  }
   return { ...run, steps: run.steps as Step[] };
 }
 
@@ -182,6 +186,7 @@ async function storeSend(
           : { status: midway, stepsDone: to },
       });
       if (count === 0) throw runChanged();
+      if (finished) await onRunSubmitted(tx, run.id, now);
       if (run.steps[from]?.proofs.includes("OTP")) {
         const cash = checked.stored.find((s) => s.evidence.kind === "NUMBER" && s.evidence.step === from)?.evidence.number;
         await settleDeliveryStep(tx, { id: run.id, siteId: run.siteId, cashDue: run.task.cashDue }, cash, now);
