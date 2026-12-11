@@ -1,4 +1,4 @@
-import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useCallback, useRef, useState } from "react";
@@ -12,7 +12,7 @@ import { Button, ErrorText, messageOf, styles } from "../lib/ui";
 const Web = WebView<object>;
 const SERVER = `${process.env.EXPO_PUBLIC_API_URL}`;
 const SITE = `${SERVER}/`;
-type Message = { type: "token" } | { type: "signedOut" } | { type: "file"; name: string; text: string };
+type Message = { type: "token" } | { type: "file"; name: string; text: string };
 
 /** A page of the website's portal, shown inside the app and signed in with the app's own login. */
 export default function Portal() {
@@ -39,8 +39,7 @@ export default function Portal() {
     if (!isFromServer(event.nativeEvent.url, SERVER)) return;
     try {
       const message = JSON.parse(event.nativeEvent.data) as Message;
-      if (message.type === "signedOut") router.replace("/login");
-      else if (message.type === "file") {
+      if (message.type === "file") {
         const file = new File(Paths.cache, message.name.replace(/[^\w.-]/g, "_"));
         if (!file.exists) file.create();
         file.writeSync(message.text);
@@ -48,10 +47,11 @@ export default function Portal() {
       } else {
         let token: string | null = null;
         try {
-          // Any request renews an expired token first.
+          // Any request renews an expired token first, or opens the login screen if the session is over.
           await api.request("/me");
           token = await accessToken();
         } finally {
+          // With no token the page reports a failure; it does not sign anyone out.
           web.current?.injectJavaScript(
             `window.shopToken = ${JSON.stringify(token ?? undefined)}; window.dispatchEvent(new Event("shop-token")); true;`,
           );

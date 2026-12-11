@@ -12,18 +12,25 @@ const ANSWER_MS = 10_000;
 
 export const inApp = (): boolean => typeof window !== "undefined" && window.ReactNativeWebView !== undefined;
 
-export const tellApp = (message: { type: "token" | "signedOut" } | { type: "file"; name: string; text: string }): void =>
+export const tellApp = (message: { type: "token" } | { type: "file"; name: string; text: string }): void =>
   window.ReactNativeWebView?.postMessage(JSON.stringify(message));
 
-/** A token the app has just checked, refreshed if it had expired. */
-export function tokenFromApp(): Promise<string | null> {
-  return new Promise((resolve) => {
+/**
+ * A token the app has just checked, refreshed if it had expired. Fails when the app cannot give one,
+ * which does not mean the session is over: when it is, the app opens its own login screen.
+ */
+export function tokenFromApp(): Promise<string> {
+  return new Promise((resolve, reject) => {
     const done = () => {
       clearTimeout(timer);
       window.removeEventListener("shop-token", done);
-      resolve(window.shopToken ?? null);
+      if (window.shopToken) resolve(window.shopToken);
+      else reject(new Error("Could not reach the server"));
     };
-    const timer = setTimeout(done, ANSWER_MS);
+    const timer = setTimeout(() => {
+      window.shopToken = undefined; // an old token must not pass for a new one
+      done();
+    }, ANSWER_MS);
     window.addEventListener("shop-token", done);
     tellApp({ type: "token" });
   });
