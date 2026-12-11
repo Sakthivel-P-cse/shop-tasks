@@ -1,4 +1,4 @@
-import { badgeNames, type Rankings } from "@shop/shared";
+import type { Rankings } from "@shop/shared";
 import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";

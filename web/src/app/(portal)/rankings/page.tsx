@@ -1,6 +1,6 @@
 "use client";
 
-import type { PublicUser, Rankings } from "@shop/shared";
+import type { Rankings } from "@shop/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api, messageOf } from "@/lib/client";
 import { ErrorText } from "@/lib/forms";

@@ -181,6 +181,7 @@ export default function ReviewPage() {
 
   return (
     <>
+      <p className="text-sm text-slate-600">A task marked failed scores 0 unless you excuse it. Excused tasks are left out of scores.</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Review submissions</h1>
         <div className="flex gap-2">

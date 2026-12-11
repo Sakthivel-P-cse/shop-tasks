@@ -413,11 +413,16 @@ model Challenge {
   targetPercent Int
 }
 
+enum PointSource {
+  KUDOS
+}
+
 /** Kudos only. Task points are calculated from task runs, never stored. */
 model PointEntry {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation("KudosReceived", fields: [userId], references: [id])
+  source    PointSource @default(KUDOS)
   points    Int
   message   String
   byId      String

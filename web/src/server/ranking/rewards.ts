@@ -61,6 +61,7 @@ export async function setRewardActive(actor: AuthUser, id: string, active: boole
 }
 
 export async function redeem(actor: AuthUser, rewardId: string): Promise<PublicRedemption> {
+  if (actor.role !== "STAFF") throw new AppError("FORBIDDEN", "Only staff can ask for rewards");
   return db.$transaction(async (tx) => {
     // Locks the person's row, so two requests at once cannot both spend the same points.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${actor.id} FOR UPDATE`;

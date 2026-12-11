@@ -80,6 +80,7 @@ it("only admins create rewards, decide redemptions and see the whole queue", asy
   await giveStaffA100();
   const rewardId = await makeReward("Day off", 10);
   await expect(createReward(staff(), { name: "x", cost: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(redeem(admin(), rewardId)).rejects.toMatchObject({ code: "FORBIDDEN" });
   const pending = await redeem(staff(), rewardId);
   await expect(decideRedemption(manager(), pending.id, true)).rejects.toMatchObject({ code: "FORBIDDEN" });
   expect((await listRedemptions(admin())).map((r) => r.id)).toEqual([pending.id]);
