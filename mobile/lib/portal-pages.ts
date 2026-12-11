@@ -21,3 +21,6 @@ export const portalPages = [
   { path: "api-keys", title: "API keys", icon: "key", adminOnly: true },
   { path: "billing", title: "Billing", icon: "receipt", adminOnly: true },
 ] as const;
+
+/** Whether a web view message came from our server. Only such a page is ever given the login token. */
+export const isFromServer = (sender: string, server: string): boolean => sender === server || sender.startsWith(`${server}/`);

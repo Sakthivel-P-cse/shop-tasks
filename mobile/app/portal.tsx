@@ -5,12 +5,13 @@ import { useCallback, useRef, useState } from "react";
 import { BackHandler, Linking, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { accessToken, api } from "../lib/auth";
-import { portalPages } from "../lib/portal-pages";
+import { isFromServer, portalPages } from "../lib/portal-pages";
 import { Button, ErrorText, messageOf, styles } from "../lib/ui";
 
 // The package's default type argument turns every prop into `never`.
 const Web = WebView<object>;
-const SITE = `${process.env.EXPO_PUBLIC_API_URL}/`;
+const SERVER = `${process.env.EXPO_PUBLIC_API_URL}`;
+const SITE = `${SERVER}/`;
 type Message = { type: "token" } | { type: "signedOut" } | { type: "file"; name: string; text: string };
 
 /** A page of the website's portal, shown inside the app and signed in with the app's own login. */
@@ -35,7 +36,7 @@ export default function Portal() {
 
   async function onMessage(event: WebViewMessageEvent) {
     // Only our own server is ever given the token.
-    if (!event.nativeEvent.url.startsWith(SITE)) return;
+    if (!isFromServer(event.nativeEvent.url, SERVER)) return;
     try {
       const message = JSON.parse(event.nativeEvent.data) as Message;
       if (message.type === "signedOut") router.replace("/login");
