@@ -168,6 +168,9 @@ export async function setRoute(
   if (assigneeId && !(await db.user.findFirst({ where: { id: assigneeId, active: true } }))) {
     throw new AppError("VALIDATION", "That person is not available");
   }
+  if (siteId && !(await db.site.findUnique({ where: { id: siteId } }))) {
+    throw new AppError("VALIDATION", "That site does not exist");
+  }
   // The unique key does not catch two all-sites rows (siteId is null), so replace inside one transaction.
   await db.$transaction([
     db.ticketRoute.deleteMany({ where: { category, siteId } }),

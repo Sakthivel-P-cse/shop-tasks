@@ -41,8 +41,8 @@ export async function escalateTickets(now: Date): Promise<void> {
     const { count } = await db.ticket.updateMany({
       where: { id: t.id, level: t.level, status: t.status },
       data: {
-        level,
-        ...(next && { assigneeId: next, status: "ASSIGNED" }),
+        // With nobody to hand it to, stay on this level so a later run can try again.
+        ...(next && { level, assigneeId: next, status: "ASSIGNED" }),
         dueAt: new Date(now.getTime() + RESPONSE_MS[t.priority]),
       },
     });
