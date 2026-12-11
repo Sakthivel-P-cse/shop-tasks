@@ -50,6 +50,7 @@ export default function Home() {
           <Text style={styles.text}>
             {me.role.toLowerCase()} · {site}
           </Text>
+          {me.role !== "ADMIN" && <Button title="Check in / end my day" onPress={() => router.push("/checkin")} />}
           <Button title="Today's tasks" onPress={() => router.push("/tasks")} />
           {me.role !== "ADMIN" && <Button title="Leave" onPress={() => router.push("/leave")} />}
           {me.role !== "STAFF" && (

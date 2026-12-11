@@ -31,6 +31,18 @@
           "microphonePermission": "Allow Shop Tasks to record task instructions.",
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Shop Tasks to take photos and scan codes for your tasks."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Shop Tasks checks that you are at the right place when you submit a task."
+        }
       ]
     ]
   }

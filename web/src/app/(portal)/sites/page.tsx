@@ -120,6 +120,9 @@ export default function SitesPage() {
                 <td>{s.radiusM} m</td>
                 <td>{s.active ? "Active" : "Closed"}</td>
                 <td className="text-right">
+                  <a className="btn-light mr-2 inline-block" href={`/sites/${s.id}/qr`} target="_blank" rel="noreferrer">
+                    Shop code
+                  </a>
                   {isAdmin && (
                     <button className="btn-light" onClick={() => setEditing(s)}>
                       Edit
