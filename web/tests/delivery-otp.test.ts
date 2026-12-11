@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { SubmitStep, TaskCreate } from "@shop/shared";
+import { taskTypeSchema, type SubmitStep, type TaskCreate } from "@shop/shared";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { SmsSender } from "@/server/notify/sms";
 import { resendDeliveryOtp, sendDeliveryOtp } from "@/server/delivery/otp";
+import { issueNonce } from "@/server/proof/nonce";
+import { rejectRun } from "@/server/tasks/review.service";
 import { submitStep } from "@/server/proof/submit";
 import { getRun } from "@/server/tasks/runs.service";
 import { createTask } from "@/server/tasks/tasks.service";
@@ -30,12 +32,12 @@ afterAll(() => db.$disconnect());
 const staff = () => actor(org.staffA.user);
 
 /** Pick up (a check), then drop (the customer's code and cash). */
-async function makeDelivery(over: Partial<TaskCreate> = {}) {
+async function makeDelivery(over: Partial<TaskCreate> = {}, dropProofs: ("LOCATION" | "OTP" | "NUMBER")[] = ["OTP", "NUMBER"]) {
   const type = await createTaskType(actor(org.admin.user), {
     name: `Delivery ${randomUUID()}`,
     steps: [
       { name: "Pick up", proofs: ["CHECK"], target: "SITE" },
-      { name: "Drop", proofs: ["OTP", "NUMBER"] },
+      { name: "Drop", proofs: dropProofs },
     ],
   });
   const title = `Deliver ${randomUUID()}`;
@@ -133,4 +135,59 @@ it("only the assignee can ask for a new code", async () => {
   await expect(resendDeliveryOtp(actor(org.managerA.user), run.id, later, sms)).rejects.toMatchObject({ code: "NOT_FOUND" });
   await resendDeliveryOtp(staff(), run.id, later, sms);
   expect(sent).toHaveLength(2);
+});
+
+it("a rejected delivery is done again with a new code, and ends submitted", async () => {
+  const run = await makeDelivery();
+  await pickUp(run.id);
+  const first = await drop(run.id, lastCode(), 450);
+  expect(first.flagReason).toMatch(/450/);
+  await rejectRun(actor(org.managerA.user), run.id, "Redo it", now);
+  const reset = await db.taskRun.findUniqueOrThrow({ where: { id: run.id } });
+  expect(reset.flagReason).toBeNull();
+  await pickUp(run.id);
+  const again = await drop(run.id, lastCode(), 500);
+  expect(again.status).toBe("SUBMITTED");
+});
+
+it("a bad location does not use up the customer's code attempts", async () => {
+  const run = await makeDelivery({}, ["LOCATION", "OTP", "NUMBER"]);
+  await pickUp(run.id);
+  const right = lastCode();
+  const dropAt = async (location: { lat: number; lng: number; accuracyM: number; mocked: boolean }) =>
+    submitStep(
+      staff(),
+      run.id,
+      1,
+      {
+        submissionId: randomUUID(),
+        nonce: await issueNonce(org.staffA.user.id, run.id, now),
+        evidence: [{ kind: "LOCATION", location }, { kind: "OTP", code: right }, { kind: "NUMBER", number: 500 }],
+      },
+      now,
+      { sms },
+    );
+  const far = { lat: 14.5, lng: 80.2707, accuracyM: 8, mocked: false };
+  const near = { lat: 13.0827, lng: 80.2707, accuracyM: 8, mocked: false };
+  for (let i = 0; i < 6; i++) await expect(dropAt(far)).rejects.toMatchObject({ code: "VALIDATION" });
+  expect((await db.deliveryOtp.findUniqueOrThrow({ where: { runId: run.id } })).attempts).toBe(0);
+  expect((await dropAt(near)).status).toBe("SUBMITTED");
+});
+
+it("a step that sends a code is refused before anything is saved when the customer has no phone", async () => {
+  const run = await makeDelivery();
+  await db.task.update({ where: { id: run.taskId }, data: { customerPhone: null } });
+  await expect(pickUp(run.id)).rejects.toMatchObject({ code: "VALIDATION" });
+  expect((await db.taskRun.findUniqueOrThrow({ where: { id: run.id } })).stepsDone).toBe(0);
+});
+
+it("a delivery type cannot also ask for a photo or a code scan", () => {
+  const withPhoto = taskTypeSchema.safeParse({
+    name: "Bad",
+    steps: [
+      { name: "Drop", proofs: ["OTP"] },
+      { name: "Photo", proofs: ["PHOTO"] },
+    ],
+  });
+  expect(withPhoto.success).toBe(false);
 });

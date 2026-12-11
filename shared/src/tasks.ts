@@ -18,7 +18,14 @@ export type Step = z.infer<typeof stepSchema>;
 
 export const taskTypeSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
-  steps: z.array(stepSchema).min(1).max(10),
+  steps: z
+    .array(stepSchema)
+    .min(1)
+    .max(10)
+    .refine(
+      (steps) => !steps.some((s) => s.proofs.includes("OTP")) || steps.every((s) => s.proofs.every((p) => p !== "PHOTO" && p !== "QR")),
+      "A delivery with a customer code cannot also ask for photos or code scans",
+    ),
   trackLocation: z.boolean().optional(),
   active: z.boolean().optional(),
 });

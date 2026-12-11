@@ -8,8 +8,8 @@ import { isOnLeave } from "@/server/leave/service";
 import { notify } from "@/server/notify/service";
 
 const SPOT_TYPE = "Spot check";
-/** Chance per scheduler tick. With a tick every minute, about one check an hour for each eligible person. */
-const CHANCE_PER_TICK = 1 / 60;
+/** Ticks run every minute (docker-compose.prod.yml), and the window is 10:00 to 18:00: 480 ticks a day. */
+const TICKS_PER_WEEK = 7 * 480;
 const HOUR = 60 * 60_000;
 const minutesOfDay = (at: Date): number => {
   const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
@@ -37,7 +37,8 @@ export async function runSpotChecks(now: Date, random: () => number = Math.rando
     });
     for (const shift of shifts) {
       if (now.getTime() < shift.checkInAt.getTime() + HOUR) continue;
-      if (random() >= CHANCE_PER_TICK) continue;
+      // Spreads about `perWeek` checks over the week, at random times.
+      if (random() >= site.perWeek / TICKS_PER_WEEK) continue;
       if (await isOnLeave(shift.userId, date)) continue;
       const today = await db.taskRun.count({ where: { assigneeId: shift.userId, date, task: { taskType: { name: SPOT_TYPE } } } });
       if (today > 0) continue;

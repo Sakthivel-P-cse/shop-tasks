@@ -52,7 +52,7 @@ async function loadRun(actor: AuthUser, runId: string) {
       steps: true,
       stepsDone: true,
       site: { select: { lat: true, lng: true, radiusM: true } },
-      task: { select: { targetLat: true, targetLng: true, expectedCode: true, cashDue: true } },
+      task: { select: { targetLat: true, targetLng: true, expectedCode: true, cashDue: true, customerPhone: true } },
     },
   });
   if (!run) throw notFound();
@@ -116,7 +116,10 @@ async function checkProofs(
   const failures: Failure[] = [];
   const stored: Checked["stored"] = [];
   const seenHashes = new Set<string>();
-  for (const e of given) {
+  // The customer's code goes last, and only if nothing else failed: a bad photo or location is not a guess at the code.
+  const ordered = [...given].sort((a, b) => Number(a.kind === "OTP") - Number(b.kind === "OTP"));
+  for (const e of ordered) {
+    if (e.kind === "OTP" && failures.length) continue;
     const checker = checkers[e.kind];
     if (!checker) {
       failures.push({ step: e.step, kind: e.kind, reason: "This proof is not supported yet" });
@@ -245,6 +248,10 @@ export async function submitStep(
   if (!run.steps[index]) throw new AppError("VALIDATION", "This task has no such step");
   if (index !== run.stepsDone) {
     throw new AppError("CONFLICT", index < run.stepsDone ? "This step is already done" : `Finish step ${run.stepsDone + 1} first`);
+  }
+  if (run.steps[index + 1]?.proofs.includes("OTP") && !run.task.customerPhone) {
+    // Checked before anything is saved, so the step is not done with no way to send the code.
+    throw new AppError("VALIDATION", "This delivery has no customer phone");
   }
   const evidence = input.evidence.map((e) => ({ ...e, step: index }));
   const given = matchEvidence(run.steps, evidence, [index]);
