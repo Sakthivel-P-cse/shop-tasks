@@ -17,17 +17,18 @@ async function load(): Promise<QueuedSubmission[]> {
 
 async function save(items: QueuedSubmission[]): Promise<void> {
   if (!index.exists) index.create();
-  index.write(JSON.stringify(items));
+  index.writeSync(JSON.stringify(items));
 }
 
 /** Uploads one photo for a run and returns the key the server will recognise. */
 export async function uploadPhoto(runId: string, uri: string): Promise<string> {
-  const blob = await (await fetch(uri)).blob();
+  // Not fetch(uri): on Android it answers "File not found" for some paths, and that text gets uploaded.
+  const bytes = await new File(uri).arrayBuffer();
   const { key, url } = await api.request<{ key: string; url: string }>("/files/upload-url", {
     method: "POST",
-    body: JSON.stringify({ kind: "proof", runId, contentType: "image/jpeg", bytes: blob.size }),
+    body: JSON.stringify({ kind: "proof", runId, contentType: "image/jpeg", bytes: bytes.byteLength }),
   });
-  const res = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+  const res = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: bytes });
   if (!res.ok) throw new Error("The photo did not upload");
   return key;
 }
@@ -49,7 +50,7 @@ export const queue = createQueue({
 export function keepPhoto(uri: string): string {
   if (!box.exists) box.create();
   const kept = new File(box, `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`);
-  new File(uri).copy(kept);
+  new File(uri).copySync(kept);
   return kept.uri;
 }
 
