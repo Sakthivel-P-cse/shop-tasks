@@ -24,7 +24,14 @@
     "scheme": "shoptasks",
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Shop Tasks to record task instructions.",
+          "enableBackgroundPlayback": false
+        }
+      ]
     ]
   }
 }

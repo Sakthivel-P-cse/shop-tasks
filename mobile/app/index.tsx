@@ -10,6 +10,7 @@ export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
   const [site, setSite] = useState("");
   const [error, setError] = useState("");
+  const [notifications, setNotifications] = useState<{ id: string; title: string; body: string }[]>([]);
 
   const load = useCallback(async () => {
     setError("");
@@ -21,6 +22,7 @@ export default function Home() {
       }
       setMe(next);
       setSite(next.siteId ? (await api.request<{ name: string }>(`/sites/${next.siteId}`)).name : "All sites");
+      setNotifications((await api.request<typeof notifications>("/notifications")).slice(0, 5));
     } catch (e) {
       if (e instanceof ApiError && e.code === "UNAUTHENTICATED") router.replace("/login");
       else setError(messageOf(e));
@@ -48,7 +50,20 @@ export default function Home() {
           <Text style={styles.text}>
             {me.role.toLowerCase()} · {site}
           </Text>
-          <Text style={styles.text}>Your tasks will appear here in the next update.</Text>
+          <Button title="Today's tasks" onPress={() => router.push("/tasks")} />
+          {me.role !== "ADMIN" && <Button title="Leave" onPress={() => router.push("/leave")} />}
+          {me.role !== "STAFF" && (
+            <>
+              <Button title="New task" onPress={() => router.push("/new-task")} />
+              <Button title="Review submissions" onPress={() => router.push("/review")} />
+            </>
+          )}
+          {notifications.length > 0 && <Text style={styles.title} accessibilityRole="header">Recent notifications</Text>}
+          {notifications.map((notification) => (
+            <Text style={styles.text} key={notification.id}>
+              <Text style={styles.label}>{notification.title}</Text>{"\n"}{notification.body}
+            </Text>
+          ))}
           <Button title="Log out" onPress={logout} />
         </>
       ) : (

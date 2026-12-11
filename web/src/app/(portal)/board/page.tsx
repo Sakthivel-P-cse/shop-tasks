@@ -1,0 +1,168 @@
+"use client";
+
+import { dateSchema, istDate, type PublicRun, type PublicUser } from "@shop/shared";
+import { useEffect, useState } from "react";
+import { api, messageOf, post } from "@/lib/client";
+import { ErrorText, Field, formValues } from "@/lib/forms";
+import { useMe } from "../me-context";
+
+interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+}
+
+const clock = new Intl.DateTimeFormat("en-IN", { timeStyle: "short", timeZone: "Asia/Kolkata" });
+
+export default function BoardPage() {
+  const me = useMe();
+  const [date, setDate] = useState(() => istDate(new Date()));
+  const [board, setBoard] = useState<{ date: string; runs: PublicRun[] } | null>(null);
+  const [people, setPeople] = useState<PublicUser[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loadingError, setLoadingError] = useState("");
+  const [error, setError] = useState("");
+  const [result, setResult] = useState("");
+  const [moving, setMoving] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    void api.request<PublicUser[]>("/users").then(setPeople).catch((e: unknown) => setError(messageOf(e)));
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.request<Notification[]>("/notifications", { signal: controller.signal })
+      .then(setNotifications)
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) setError(messageOf(e));
+      });
+    return () => controller.abort();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!dateSchema.safeParse(date).success) return;
+    const controller = new AbortController();
+    void api.request<PublicRun[]>(`/runs?view=board&date=${date}`, { signal: controller.signal })
+      .then((runs) => {
+        if (!controller.signal.aborted) setBoard({ date, runs });
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) setLoadingError(messageOf(e));
+      });
+    return () => controller.abort();
+  }, [date, refresh]);
+
+  async function reassign(e: React.FormEvent<HTMLFormElement>, run: PublicRun) {
+    const { userId } = formValues(e);
+    setError("");
+    setResult("");
+    setMoving(run.id);
+    try {
+      const updated = await post<PublicRun>(`/runs/${run.id}/reassign`, { userId });
+      setBoard((current) => current && { ...current, runs: current.runs.map((row) => row.id === updated.id ? updated : row) });
+      setResult(`Reassigned ${run.task.title}.`);
+      setLoadingError("");
+      setRefresh((value) => value + 1);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setMoving(null);
+    }
+  }
+
+  const groups = new Map<string | null, PublicRun[]>();
+  const runs = board?.date === date ? board.runs : undefined;
+  for (const run of runs ?? []) {
+    const group = groups.get(run.assigneeId);
+    if (group) group.push(run);
+    else groups.set(run.assigneeId, [run]);
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-xl font-semibold">Task board</h1>
+        <div className="flex items-end gap-2">
+          <Field label="Date (IST)">
+            <input className="input" type="date" value={date} onChange={(e) => {
+              setDate(e.target.value);
+              setLoadingError("");
+              setResult("");
+            }} />
+          </Field>
+          <button className="btn-light" onClick={() => {
+            setLoadingError("");
+            setRefresh((value) => value + 1);
+          }}>Refresh</button>
+        </div>
+      </div>
+      <ErrorText message={error || loadingError} />
+      {result && <p role="status" className="card text-sm">{result}</p>}
+      {notifications.length > 0 && (
+        <section className="card space-y-2" aria-labelledby="notifications-heading">
+          <h2 id="notifications-heading" className="font-semibold">Notifications</h2>
+          <ul className="max-h-60 space-y-2 overflow-auto text-sm" tabIndex={0} aria-label="Recent notifications">
+            {notifications.map((notice) => (
+              <li key={notice.id} className="border-b border-slate-100 pb-2">
+                <p><strong>{notice.title}</strong> · <time dateTime={notice.createdAt}>
+                  {new Date(notice.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+                </time></p>
+                <p>{notice.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!date && <p className="card">Choose a date to see its runs.</p>}
+      {date && !runs && !loadingError && <p role="status">Loading runs…</p>}
+      {runs?.length === 0 && <p className="card">No task runs for this date.</p>}
+      {[...groups].map(([assigneeId, group]) => {
+        const assignee = group[0].assignee;
+        return (
+          <section className="card space-y-2" key={assigneeId ?? "unassigned"}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">{assignee?.name ?? "Unassigned"}</h2>
+              {assignee && <a className="btn-light" href={`tel:${assignee.phone}`} aria-label={`Call ${assignee.name}`}>Call</a>}
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {group.map((run) => {
+                const canReassign = me.role === "ADMIN" || !run.assigneeId || people.some(
+                  (person) => person.id === run.assigneeId && person.role === "STAFF" && person.siteId === run.siteId,
+                );
+                const eligible = people.filter((person) =>
+                  person.active && person.siteId === run.siteId && person.id !== run.assigneeId &&
+                  (me.role === "ADMIN" || person.role === "STAFF"),
+                );
+                return (
+                  <li key={run.id} className="space-y-2 py-3 text-sm">
+                    <p className="font-medium">{run.task.title}</p>
+                    <p>
+                      {run.site.name} · Due <time dateTime={run.dueAt}>{clock.format(new Date(run.dueAt))} IST</time>
+                      {" · "}<span className="capitalize">{run.status.replaceAll("_", " ").toLowerCase()}</span>
+                    </p>
+                    {run.reason && <p className="text-slate-700">{run.reason}</p>}
+                    {canReassign && eligible.length > 0 && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
+                      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => reassign(e, run)}>
+                        <Field label={`Reassign ${run.task.title} to`}>
+                          <select className="input" name="userId" defaultValue="" required disabled={moving !== null}>
+                            <option value="">Choose a person</option>
+                            {eligible.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                          </select>
+                        </Field>
+                        <button className="btn-light disabled:opacity-50" disabled={moving !== null}>
+                          {moving === run.id ? "Reassigning…" : "Reassign"}
+                        </button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </>
+  );
+}

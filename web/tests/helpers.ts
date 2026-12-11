@@ -5,7 +5,9 @@ import { hashPassword } from "@/server/auth/password";
 import { db } from "@/lib/db";
 
 export async function resetDb(): Promise<void> {
-  await db.$executeRawUnsafe('TRUNCATE "AuditLog", "Session", "Device", "User", "Site" CASCADE');
+  await db.$executeRawUnsafe(
+    'TRUNCATE "AuditLog", "Session", "Device", "User", "Site", "TaskType", "Task", "TaskRun", "Leave", "Notification" CASCADE',
+  );
 }
 
 let phoneCounter = 0;

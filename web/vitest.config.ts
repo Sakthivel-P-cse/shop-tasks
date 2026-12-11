@@ -13,6 +13,12 @@ export default defineConfig({
       JWT_SECRET: "test-secret-test-secret-test-secret",
       TOTP_ENC_KEY: "1111111111111111111111111111111111111111111111111111111111111111",
       APP_ORIGIN: "http://localhost:3000",
+      CRON_SECRET: "test-cron-secret-at-least-32-characters",
+      S3_ENDPOINT: "http://localhost:9000",
+      S3_BUCKET: "shop-tasks-private",
+      S3_ACCESS_KEY: "shopfiles",
+      S3_SECRET_KEY: "shopfiles-local-only",
+      S3_REGION: "us-east-1",
     },
   },
 });

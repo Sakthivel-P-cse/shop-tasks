@@ -1,4 +1,4 @@
-import { siteSchema, userCreateSchema, type UserCreate } from "@shop/shared";
+import { normalizePhone, siteSchema, taskCreateSchema, userCreateSchema, type UserCreate } from "@shop/shared";
 import { parse } from "csv-parse/sync";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -7,6 +7,7 @@ import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { generateTempPassword, hashPassword } from "@/server/auth/password";
 import { requireAdmin } from "@/server/auth/require";
+import { createTask } from "@/server/tasks/tasks.service";
 
 const MAX_ROWS = 500;
 export const MAX_BYTES = 1_000_000;
@@ -134,4 +135,53 @@ export async function importUsers(
   await writeAll(() => db.user.createMany({ data }));
   await audit({ actorId: actor.id, action: "USERS_IMPORTED", target: String(data.length) });
   return { created: data.length, credentials };
+}
+
+export async function importTasks(actor: AuthUser, csv: string, now: Date): Promise<{ created: number }> {
+  requireAdmin(actor);
+  const rows = readRows(csv, ["title", "details", "taskType", "site", "assigneePhone", "deadline", "repeat"]);
+
+  return db.$transaction(async (tx) => {
+    const [types, sites, users] = await Promise.all([
+      tx.taskType.findMany({ where: { active: true }, select: { id: true, name: true } }),
+      tx.site.findMany({ where: { active: true }, select: { id: true, name: true } }),
+      tx.user.findMany({ where: { active: true }, select: { id: true, phone: true, siteId: true } }),
+    ]);
+    const typeIds = new Map(types.map((type) => [type.name, type.id]));
+    const siteIds = new Map(sites.map((site) => [site.name, site.id]));
+    const usersByPhone = new Map(users.map((user) => [user.phone, user]));
+    const errors: RowError[] = [];
+    const tasks = rows.flatMap(({ row, r }) => {
+      const taskTypeId = typeIds.get(r.taskType);
+      const siteId = siteIds.get(r.site);
+      const assignee = r.assigneePhone ? usersByPhone.get(normalizePhone(r.assigneePhone) ?? "") : undefined;
+      const parsed = taskCreateSchema.safeParse({
+        title: r.title,
+        details: r.details ?? "",
+        taskTypeId,
+        siteId,
+        assigneeId: assignee?.id,
+        deadlineTime: r.deadline,
+        repeat: r.repeat?.toUpperCase(),
+      });
+      const problems = parsed.success ? [] : parsed.error.issues.map((issue) => {
+        switch (issue.path[0]) {
+          case "taskTypeId": return `No active task type called "${r.taskType ?? ""}"`;
+          case "siteId": return `No active site called "${r.site ?? ""}"`;
+          case "deadlineTime": return `deadline: ${issue.message}`;
+          default: return `${issue.path.join(".")}: ${issue.message}`;
+        }
+      });
+      if (r.assigneePhone && (!assignee || (siteId && assignee.siteId !== siteId))) {
+        problems.push("The assignee must be active at the task site");
+      }
+      if (problems.length) errors.push({ row, message: problems.join("; ") });
+      return parsed.success && !problems.length ? [parsed.data] : [];
+    });
+    failIfAny(errors);
+
+    for (const task of tasks) await createTask(actor, task, now, tx);
+    await audit({ actorId: actor.id, action: "TASKS_IMPORTED", target: String(tasks.length) }, tx);
+    return { created: tasks.length };
+  }, { timeout: 30_000 });
 }

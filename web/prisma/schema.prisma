@@ -23,37 +23,67 @@ enum Client {
   MOBILE
 }
 
+enum TaskRepeat {
+  ONCE
+  DAILY
+}
+
+enum RunStatus {
+  PENDING
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  FAILED
+  OVERDUE
+  EXCUSED
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Site {
-  id      String   @id @default(uuid())
-  name    String   @unique
+  id      String    @id @default(uuid())
+  name    String    @unique
   kind    SiteKind
   lat     Float
   lng     Float
-  radiusM Int      @default(100)
-  active  Boolean  @default(true)
+  radiusM Int       @default(100)
+  active  Boolean   @default(true)
   users   User[]
+  tasks   Task[]
+  runs    TaskRun[]
 }
 
 model User {
-  id                 String    @id @default(uuid())
+  id                 String         @id @default(uuid())
   name               String
-  phone              String    @unique
+  phone              String         @unique
   passwordHash       String
   role               Role
   jobTitle           String?
   siteId             String?
-  site               Site?     @relation(fields: [siteId], references: [id])
-  active             Boolean   @default(true)
-  mustChangePassword Boolean   @default(true)
+  site               Site?          @relation(fields: [siteId], references: [id])
+  active             Boolean        @default(true)
+  mustChangePassword Boolean        @default(true)
   consentAt          DateTime?
-  failedLogins       Int       @default(0)
+  failedLogins       Int            @default(0)
   lockedUntil        DateTime?
   totpSecretEnc      String?
   totpEnabledAt      DateTime?
   totpLastStep       Int?
-  createdAt          DateTime  @default(now())
+  createdAt          DateTime       @default(now())
   device             Device?
   sessions           Session[]
+  createdTasks       Task[]         @relation("TaskCreator")
+  assignedTasks      Task[]         @relation("TaskAssignee")
+  assignedRuns       TaskRun[]      @relation("RunAssignee")
+  reviewedRuns       TaskRun[]      @relation("RunReviewer")
+  requestedLeave     Leave[]        @relation("LeaveRequester")
+  decidedLeave       Leave[]        @relation("LeaveApprover")
+  notifications      Notification[]
 }
 
 model Device {
@@ -87,4 +117,95 @@ model AuditLog {
   target   String?
   deviceId String?
   at       DateTime @default(now())
+}
+
+model TaskType {
+  id            String  @id @default(uuid())
+  name          String  @unique
+  steps         Json
+  trackLocation Boolean @default(false)
+  active        Boolean @default(true)
+  tasks         Task[]
+}
+
+model Task {
+  id                String     @id @default(uuid())
+  taskTypeId        String
+  taskType          TaskType   @relation(fields: [taskTypeId], references: [id])
+  title             String
+  details           String     @default("")
+  siteId            String
+  site              Site       @relation(fields: [siteId], references: [id])
+  assigneeId        String?
+  assignee          User?      @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  createdById       String
+  createdBy         User       @relation("TaskCreator", fields: [createdById], references: [id])
+  deadlineTime      String
+  repeat            TaskRepeat
+  startDate         String
+  referencePhotoKey String?
+  voiceNoteKey      String?
+  targetLat         Float?
+  targetLng         Float?
+  active            Boolean    @default(true)
+  runs              TaskRun[]
+
+  @@index([active, startDate])
+  @@index([siteId])
+}
+
+model TaskRun {
+  id            String         @id @default(uuid())
+  taskId        String
+  task          Task           @relation(fields: [taskId], references: [id])
+  date          String
+  siteId        String
+  site          Site           @relation(fields: [siteId], references: [id])
+  assigneeId    String?
+  assignee      User?          @relation("RunAssignee", fields: [assigneeId], references: [id])
+  steps         Json
+  dueAt         DateTime
+  status        RunStatus      @default(PENDING)
+  submittedAt   DateTime?
+  reviewedById  String?
+  reviewedBy    User?          @relation("RunReviewer", fields: [reviewedById], references: [id])
+  reviewedAt    DateTime?
+  reason        String?
+  escalatedAt   DateTime?
+  notifications Notification[]
+
+  @@unique([taskId, date])
+  @@index([date, siteId])
+  @@index([assigneeId, date])
+  @@index([status, submittedAt])
+}
+
+model Leave {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation("LeaveRequester", fields: [userId], references: [id])
+  fromDate     String
+  toDate       String
+  status       LeaveStatus @default(PENDING)
+  approvedById String?
+  approvedBy   User?       @relation("LeaveApprover", fields: [approvedById], references: [id])
+
+  @@index([userId, status, fromDate, toDate])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  kind      String
+  title     String
+  body      String
+  runId     String?
+  run       TaskRun?  @relation(fields: [runId], references: [id])
+  dedupeKey String    @unique
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+  readAt    DateTime?
+
+  @@index([userId, createdAt])
 }

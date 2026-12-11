@@ -37,12 +37,17 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   return (
     <MeContext.Provider value={me}>
       <header className="border-b border-slate-200 bg-white">
-        <nav className="mx-auto flex max-w-5xl items-center gap-5 px-4 py-3 text-sm">
+        <nav aria-label="Portal" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm">
           <strong>Shop Tasks</strong>
           {me.role !== "STAFF" && (
             <>
               <Link href="/sites">Sites</Link>
               <Link href="/users">People</Link>
+              <Link href="/task-types">Task types</Link>
+              <Link href="/tasks">New task</Link>
+              <Link href="/board">Board</Link>
+              <Link href="/review">Review</Link>
+              <Link href="/leave">Leave</Link>
             </>
           )}
           {me.role === "ADMIN" && <Link href="/import">Import</Link>}
