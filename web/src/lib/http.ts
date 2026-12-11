@@ -7,7 +7,11 @@ export interface RouteContext<P> {
 }
 
 function errorResponse(e: AppError): Response {
-  return Response.json({ error: { code: e.code, message: e.message, details: e.details } }, { status: e.status });
+  const retryAfter = (e.details as { retryAfter?: number } | undefined)?.retryAfter;
+  return Response.json(
+    { error: { code: e.code, message: e.message, details: e.details } },
+    { status: e.status, headers: retryAfter ? { "retry-after": String(retryAfter) } : undefined },
+  );
 }
 
 export function route<P = Record<string, never>>(handler: (req: Request, params: P) => Promise<Response>) {

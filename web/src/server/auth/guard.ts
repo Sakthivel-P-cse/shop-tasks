@@ -1,6 +1,7 @@
 import type { Role } from "@/generated/prisma/client";
 import { AppError } from "@/lib/errors";
 import { assertSameOrigin, getCookie } from "@/lib/http";
+import { limitUser } from "./rate-limit";
 import { sessionsRepo } from "./sessions.repo";
 import { verifyAccess } from "./tokens";
 
@@ -21,6 +22,8 @@ export async function requireUser(
   if (!bearer && token && req.method !== "GET" && req.method !== "HEAD") assertSameOrigin(req);
 
   const claims = token ? await verifyAccess(token) : null;
+  // Before the database is touched, so a runaway client costs next to nothing.
+  if (claims) limitUser(claims.userId, req);
   const session = claims ? await sessionsRepo.findWithUser(claims.sessionId) : null;
   // Checked on every request so that deactivating someone works immediately.
   if (!session || session.revokedAt || session.expiresAt <= new Date() || !session.user.active) {
