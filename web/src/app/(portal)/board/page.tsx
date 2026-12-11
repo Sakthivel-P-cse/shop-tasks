@@ -120,7 +120,7 @@ export default function BoardPage() {
           <section className="card space-y-2" key={assigneeId ?? "unassigned"}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">{assignee?.name ?? "Unassigned"}</h2>
-              {assignee && <a className="btn-light" href={`tel:${assignee.phone}`} aria-label={`Call ${assignee.name}`}>Call</a>}
+              {assignee && <span className="text-sm text-muted">Phone: {assignee.phone}</span>}
             </div>
             <ul className="divide-y divide-line">
               {group.map((run) => {

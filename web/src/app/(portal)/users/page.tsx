@@ -149,7 +149,7 @@ export default function UsersPage() {
                   {u.jobTitle && <span className="text-muted"> · {u.jobTitle}</span>}
                 </td>
                 <td>
-                  <a href={`tel:${u.phone}`}>{u.phone}</a>
+                  {u.phone}
                 </td>
                 <td>{u.role.toLowerCase()}</td>
                 <td>{siteName(u.siteId)}</td>
