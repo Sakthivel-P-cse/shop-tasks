@@ -38,7 +38,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     <MeContext.Provider value={me}>
       <div className="min-h-dvh lg:flex">
         <Nav me={me} onLogout={logout} />
-        <main className="mx-auto w-full max-w-6xl min-w-0 space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+        <main className="mx-auto w-full max-w-6xl min-w-0 space-y-5 px-4 py-4 sm:px-6 sm:py-8">
           <ErrorText message={error} />
           {me.role === "STAFF" ? <p className="card">Please use the Shop Tasks phone app.</p> : children}
         </main>

@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
-/* Depot board: deep green shell, marigold signage, white working surface. See DESIGN.md. */
+/* Open water: frosted glass floating over a slow ocean. See DESIGN.md. */
 @theme {
   --font-sans: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
-  --color-board: #0b3b2e;
-  --color-board-soft: #15503f;
+  --color-board: #06294a;
+  --color-board-soft: #1b4f7a;
   --color-marigold: #ffc42e;
-  --color-action: #0d7451;
-  --color-action-deep: #095a3f;
-  --color-ink: #10211b;
-  --color-muted: #39524a;
-  --color-ground: #e3f4fc;
-  --color-line: #d5e0d8;
+  --color-action: #0369a1;
+  --color-action-deep: #075985;
+  --color-ink: #062033;
+  --color-muted: #31536b;
+  --color-ground: #dff3fd;
+  --color-line: #bfdcec;
 }
 
 body {
@@ -19,18 +19,42 @@ body {
   min-height: 100dvh;
 }
 
-/* Colour behind the glass: without it frosted panels look like plain white. Fixed, so it stays put on scroll. */
+/* The ocean behind the glass: light pools that drift, and swell along the bottom edge. */
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
-  z-index: -1;
+  inset: -12%;
+  z-index: -2;
   background:
-    radial-gradient(42rem 42rem at 8% 12%, rgb(56 189 248 / 0.6), transparent 65%),
-    radial-gradient(38rem 38rem at 92% 6%, rgb(34 211 238 / 0.55), transparent 65%),
-    radial-gradient(46rem 46rem at 78% 92%, rgb(14 165 233 / 0.5), transparent 65%),
-    radial-gradient(36rem 36rem at 22% 96%, rgb(125 211 252 / 0.6), transparent 65%),
-    var(--color-ground);
+    radial-gradient(34rem 34rem at 14% 18%, rgb(56 189 248 / 0.75), transparent 65%),
+    radial-gradient(32rem 32rem at 86% 14%, rgb(34 211 238 / 0.7), transparent 65%),
+    radial-gradient(42rem 42rem at 72% 84%, rgb(37 99 235 / 0.45), transparent 65%),
+    radial-gradient(32rem 32rem at 22% 88%, rgb(45 212 191 / 0.55), transparent 65%),
+    linear-gradient(160deg, #eefaff, #cdeafb);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+body::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: -1200px;
+  bottom: 0;
+  height: 11rem;
+  z-index: -1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180' preserveAspectRatio='none'%3E%3Cpath fill='%230284c7' fill-opacity='.2' d='M0 80Q150 20 300 80T600 80T900 80T1200 80V180H0Z'/%3E%3Cpath fill='%230369a1' fill-opacity='.16' d='M0 120Q150 170 300 120T600 120T900 120T1200 120V180H0Z'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 1200px 100%;
+  animation: swell 18s linear infinite;
+  pointer-events: none;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(4%, -3%, 0) rotate(4deg) scale(1.06);
+  }
+}
+@keyframes swell {
+  to {
+    transform: translateX(-1200px);
+  }
 }
 
 ::selection {
@@ -79,29 +103,77 @@ main td {
 
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-[0.9375rem] font-normal text-ink transition-colors hover:border-muted focus:border-action;
+    @apply w-full rounded-xl border border-line bg-white/70 px-3 py-2.5 text-[0.9375rem] font-normal text-ink transition-colors hover:border-muted focus:border-action;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-5 py-2.5 text-[0.9375rem] font-semibold text-white shadow-sm transition hover:bg-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-br from-sky-600 to-blue-700 px-5 py-2.5 text-[0.9375rem] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_22px_-10px_rgb(3_105_161/0.8)] transition hover:-translate-y-px hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-light {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white/65 px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-action hover:text-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/90 bg-white/60 px-3.5 py-2 shadow-[0_6px_16px_-12px_rgb(6_41_74/0.6)] text-sm font-semibold text-ink transition hover:border-action hover:text-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .card {
-    @apply rounded-2xl border border-white/80 bg-white/55 p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_18px_40px_-24px_rgb(11_59_46/0.45)] backdrop-blur-xl backdrop-saturate-150;
+    @apply rounded-3xl border border-white/80 bg-white/45 p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),0_24px_48px_-28px_rgb(6_41_74/0.55)] backdrop-blur-xl backdrop-saturate-150;
   }
   .glass-board {
-    @apply border border-white/15 bg-board/85 shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_22px_48px_-26px_rgb(11_59_46/0.8)] backdrop-blur-2xl backdrop-saturate-150;
+    @apply relative overflow-hidden border border-white/25 bg-board/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_28px_56px_-26px_rgb(6_41_74/0.85)] backdrop-blur-2xl;
   }
   .error {
     @apply rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800;
   }
   .plate {
-    @apply flex w-20 shrink-0 flex-col items-center justify-center self-start rounded-xl px-1 py-2 text-center leading-none tabular-nums;
+    @apply flex w-20 shrink-0 flex-col items-center justify-center self-start rounded-2xl px-1 py-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_8px_16px_-10px_rgb(6_41_74/0.7)] text-center leading-none tabular-nums;
   }
 }
 
-/* The route line draws itself once when a day loads. */
+/* Water level inside a panel: two waves sliding at different speeds. */
+.wave {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 200%;
+  height: 2.75rem;
+  margin-bottom: -0.5px;
+  animation: wave 7s linear infinite;
+}
+.wave + .wave {
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+@keyframes wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.fill-up {
+  animation: fill-up 1.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes fill-up {
+  from {
+    height: 0;
+  }
+}
+.bubble {
+  position: absolute;
+  bottom: -2rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(255 255 255 / 0.75);
+  background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.6), transparent 60%);
+  animation: rise 9s ease-in infinite;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  to {
+    transform: translateY(-22rem);
+    opacity: 0;
+  }
+}
+
+/* The route line and the day's cards surface once when they load. */
 @keyframes stop-in {
   from {
     transform: scale(0.2);
@@ -110,9 +182,34 @@ main td {
 .stop {
   animation: stop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+main > .card,
+main > section {
+  animation: surface 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+main > :nth-child(4) {
+  animation-delay: 80ms;
+}
+main > :nth-child(5) {
+  animation-delay: 160ms;
+}
 @media (prefers-reduced-motion: reduce) {
-  .stop {
+  body::before,
+  body::after,
+  .stop,
+  .wave,
+  .fill-up,
+  main > .card,
+  main > section {
     animation: none;
+  }
+  .bubble {
+    display: none;
   }
 }
 

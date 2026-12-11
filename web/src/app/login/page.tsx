@@ -1,9 +1,11 @@
 "use client";
 
 import { ApiError } from "@shop/shared";
+import { Droplet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { messageOf, post } from "@/lib/client";
+import { Water } from "@/components/water";
 import { ErrorText, Field, formValues } from "@/lib/forms";
 
 export default function LoginPage() {
@@ -29,15 +31,21 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="flex flex-col justify-between gap-10 glass-board p-8 text-white sm:p-14">
-        <strong className="self-start rounded-md bg-marigold px-3 py-1 text-xl font-extrabold text-ink">Shop Tasks</strong>
-        <p className="max-w-md text-4xl leading-tight font-extrabold text-balance sm:text-6xl">
+      <section className="glass-board m-3 flex flex-col justify-between gap-10 rounded-[2rem] p-8 text-white sm:p-14">
+        <Water level={0.45} />
+        <strong className="relative flex items-center gap-3 self-start text-2xl font-extrabold">
+          <span className="grid size-12 place-items-center rounded-2xl bg-linear-to-br from-cyan-400 to-blue-700 shadow-[inset_0_1px_0_rgb(255_255_255/0.5)]">
+            <Droplet aria-hidden className="size-6 fill-white/40" />
+          </span>
+          Shop Tasks
+        </strong>
+        <p className="relative max-w-md text-4xl leading-tight font-extrabold text-balance sm:text-6xl">
           Every task, done on time, with proof.
         </p>
-        <ol aria-hidden className="flex items-center">
-          {["bg-emerald-400", "bg-emerald-400", "bg-emerald-400", "bg-marigold", "bg-board-soft", "bg-board-soft"].map((tone, i) => (
-            <li key={i} className="relative flex h-8 flex-1 items-center justify-center before:absolute before:inset-x-0 before:h-1 before:bg-board-soft">
-              <span className={`stop relative size-5 rounded-full ring-4 ring-board ${tone}`} style={{ animationDelay: `${i * 90}ms` }} />
+        <ol aria-hidden className="relative flex items-center">
+          {["bg-emerald-400", "bg-emerald-400", "bg-emerald-400", "bg-marigold", "bg-white/30", "bg-white/30"].map((tone, i) => (
+            <li key={i} className="relative flex h-8 flex-1 items-center justify-center before:absolute before:inset-x-0 before:h-1 before:bg-white/25">
+              <span className={`stop relative size-5 rounded-full ring-4 ring-white/30 ${tone}`} style={{ animationDelay: `${i * 90}ms` }} />
             </li>
           ))}
         </ol>

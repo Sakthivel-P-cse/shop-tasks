@@ -47,8 +47,8 @@ export default function Team() {
       <ErrorText message={error} />
       {notice ? <Text style={styles.text}>{notice}</Text> : null}
       {runs && <DayBoard runs={runs} title={`${open.length} not done out of ${runs.length}`} />}
-      {open.map((run) => (
-        <TaskCard key={run.id} run={run} detail={run.assignee?.name ?? "Nobody yet"}>
+      {open.map((run, index) => (
+        <TaskCard key={run.id} index={index} run={run} detail={run.assignee?.name ?? "Nobody yet"}>
           {run.assignee && (
             <View style={styles.row}>
               <View style={styles.grow}>

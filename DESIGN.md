@@ -1,6 +1,6 @@
-# Design: depot board
+# Design: open water
 
-Taken from bus destination boards. Light theme, because staff work in bright shops.
+Frosted glass over a slow ocean. Light theme, because staff work in bright shops.
 
 ## Tokens
 
@@ -8,11 +8,11 @@ Defined in `web/src/app/globals.css` (`@theme`) and `mobile/lib/ui.tsx` (`colors
 
 | Name | Value | Use |
 |---|---|---|
-| board | `#0b3b2e` | shell: sidebar, headers, day summary |
-| marigold | `#ffc42e` | current page, brand plate, tasks not started |
-| action | `#0d7451` | things you can press |
-| ink / muted | `#10211b` / `#39524a` | text |
-| ground / line | `#e3f4fc` / `#d5e0d8` | page and borders |
+| board | `#06294a` | deep water: phone header, day summary, login panel |
+| action | `#0369a1` | things you can press (shown as a sky to blue gradient) |
+| marigold | `#ffc42e` | tasks not started |
+| ink / muted | `#062033` / `#31536b` | text |
+| ground / line | `#dff3fd` / `#bfdcec` | page and borders |
 
 Type: Anek Latin (add Anek Tamil with the Tamil UI).
 
@@ -23,8 +23,11 @@ Web blurs what is behind (`.card`, `.glass-board`). The phone uses translucency 
 
 ## Signature
 
+- **The day fills with water** up to the share of tasks done (`components/water.tsx`, `Water` in `ui.tsx`).
 - **Time plate:** each task shows its due time in a block coloured by status.
 - **Route line:** a day is one line with a stop per task.
+
+Motion stops for people who turn it off.
 
 ## Rules
 

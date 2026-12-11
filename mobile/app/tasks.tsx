@@ -42,10 +42,11 @@ export default function Tasks() {
       {error ? <Button title="Try again" onPress={load} disabled={loading} /> : null}
       {runs?.length === 0 && <Text style={styles.text}>No tasks today.</Text>}
       {runs && runs.length > 0 && <DayBoard runs={runs} title="Today" />}
-      {summarizeDay(runs ?? []).stops.map((run) => (
+      {summarizeDay(runs ?? []).stops.map((run, index) => (
         <TaskCard
           key={run.id}
           run={run}
+          index={index}
           detail={run.site.name}
           statusLabel={run.assigneeId ? undefined : "Open to claim"}
           onPress={() => router.push({ pathname: "/task/[id]", params: { id: run.id } })}
