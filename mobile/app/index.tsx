@@ -1,5 +1,5 @@
-import type { Me, PublicRun } from "@shop/shared";
-import { ApiError, summarizeDay, supportLink } from "@shop/shared";
+import type { Me, Progress, PublicRun } from "@shop/shared";
+import { ApiError, badgeNames, summarizeDay, supportLink } from "@shop/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
@@ -17,6 +17,7 @@ export default function Home() {
   const [runs, setRuns] = useState<PublicRun[]>([]);
   const [lockOn, setLockOn] = useState(false);
   const [noAlerts, setNoAlerts] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [notifications, setNotifications] = useState<{ id: string; title: string; body: string }[]>([]);
 
   const load = useCallback(async () => {
@@ -33,6 +34,7 @@ export default function Home() {
       setSite(next.siteId ? (await api.request<{ name: string }>(`/sites/${next.siteId}`)).name : "All sites");
       // The day summary is a bonus: if it fails, the menu below still works.
       void api.request<PublicRun[]>("/runs").then(setRuns).catch(() => {});
+      if (next.role === "STAFF") void api.request<Progress>("/progress").then(setProgress).catch(() => {});
       setNotifications((await api.request<typeof notifications>("/notifications")).slice(0, 5));
     } catch (e) {
       if (e instanceof ApiError && e.code === "UNAUTHENTICATED") router.replace("/login");
@@ -70,6 +72,17 @@ export default function Home() {
             </Text>
           </View>
           {runs.length > 0 && <DayBoard runs={runs} title="Today" />}
+          {progress && (
+            <View style={styles.card}>
+              <Text style={styles.label}>
+                {progress.streak > 0 ? `🔥 ${progress.streak} day${progress.streak === 1 ? "" : "s"} in a row on time` : "Finish today on time to start a streak"}
+              </Text>
+              <Text style={styles.muted}>
+                {progress.balance} points
+                {progress.badges.length > 0 && ` · ${progress.badges.map((b) => `🏅 ${badgeNames[b.kind]}`).join("  ")}`}
+              </Text>
+            </View>
+          )}
           {next && (
             <TaskCard
               run={next}

@@ -5,6 +5,7 @@ Task management for shops, godowns and delivery.
 - [Design](docs/superpowers/specs/2026-12-10-shop-tasks-design.md)
 - [Build plans](docs/superpowers/plans/)
 - [Deploying](docs/deploy.md)
+- [Connecting other software](docs/api.md)
 
 ## Run locally
 
