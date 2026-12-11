@@ -85,6 +85,7 @@ export const csvConnector: BillingConnector = {
       throw new AppError("VALIDATION", "The file is not a valid CSV");
     }
     if (records.length === 0) throw new AppError("VALIDATION", "The file has no rows");
+    if (records.length > 2000) throw new AppError("VALIDATION", "Upload at most 2000 bills at a time");
     const missing = REQUIRED.filter((c) => !headers.includes(c));
     if (missing.length) throw new AppError("VALIDATION", `Missing columns: ${missing.join(", ")}`);
 

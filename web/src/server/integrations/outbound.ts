@@ -25,6 +25,11 @@ const IPV4_BLOCKED: [string, number][] = [
 const IPV6_BLOCKED: [string, number][] = [
   ["::", 128],
   ["::1", 128],
+  // Older and tunnelling forms that can also carry an internal IPv4 address.
+  ["::", 96],
+  ["::ffff:0:0:0", 96],
+  ["64:ff9b:1::", 48],
+  ["2001::", 32],
   // Every IPv4-mapped form, so 127.0.0.1 cannot hide as ::ffff:7f00:1.
   ["::ffff:0:0", 96],
   // NAT64 and 6to4 can carry a private IPv4 address inside.

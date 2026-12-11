@@ -160,5 +160,9 @@ export const submitStepSchema = z.object({
 });
 export type SubmitStep = z.infer<typeof submitStepSchema>;
 
-export const checkInSchema = z.object({ nonce: z.string().min(1).max(100), location: readingSchema });
+export const checkInSchema = z.object({
+  nonce: z.string().min(1).max(100),
+  location: readingSchema,
+  integrityToken: z.string().min(1).max(10_000).optional(),
+});
 export const forceOutSchema = z.object({ reason: runReasonSchema });

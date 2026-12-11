@@ -72,9 +72,12 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
     updated = 0;
     for (const b of bills) {
       if (added.has(b.externalId) || b.type === "SALE") continue;
+      const before = await tx.billRecord.findUnique({ where: { externalId: b.externalId }, select: { flags: true } });
+      // Flags raised elsewhere (a cash mismatch on delivery) must survive a refund or cancellation.
+      const flags = [...new Set([...(before?.flags ?? []), ...flagsFor(b, FLAG_SETTINGS)])];
       const { count } = await tx.billRecord.updateMany({
         where: { externalId: b.externalId, type: { not: b.type } },
-        data: { type: b.type, flags: flagsFor(b, FLAG_SETTINGS), reviewedById: null },
+        data: { type: b.type, flags, reviewedById: null },
       });
       updated += count;
     }
@@ -85,7 +88,8 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
     const target = isUser(by) ? `${inserted.length} new, ${updated} changed` : `api-key:${by.apiKeyName}`;
     await audit({ actorId: isUser(by) ? by.id : undefined, action: "BILLS_IMPORTED", target }, tx);
     return new Set(inserted.map((r) => r.externalId));
-  });
+    // Creating many delivery tasks takes longer than the default 5 seconds.
+  }, { timeout: 60_000 });
 
   return {
     created: created.size,

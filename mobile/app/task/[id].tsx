@@ -53,6 +53,8 @@ export default function TaskDetail() {
     setPhotoError("");
     try {
       const [next, viewer] = await Promise.all([api.request<PublicRun>(path), api.request<Me>("/me")]);
+      // Sent back to be redone: the old send id belongs to the previous try.
+      if (next.status === "PENDING" && next.reason) submissionId.current = Crypto.randomUUID();
       setRun(next);
       setMe(viewer);
       if (next.task.hasReferencePhoto && (next.assigneeId === viewer.id || viewer.role !== "STAFF")) {

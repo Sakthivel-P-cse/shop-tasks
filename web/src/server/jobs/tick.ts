@@ -29,7 +29,6 @@ const scheduledJobs: Job[] = [
   { name: "daily-summary", run: sendDailySummary },
   { name: "ticket-escalation", run: escalateTickets },
   { name: "close-tickets", run: closeResolvedTickets },
-  { name: "deliver-webhooks", run: (now) => deliverWebhooks(now) },
   { name: "assign-waiting", run: assignWaitingRuns },
   { name: "reassign-ignored", run: reassignIgnored },
   { name: "spot-check", run: (now) => runSpotChecks(now) },
@@ -38,6 +37,7 @@ const scheduledJobs: Job[] = [
   // Last, so everything created above goes out in the same minute.
   { name: "deliver-notifications", run: (now) => deliverNotifications(now) },
   { name: "push-receipts", run: (now) => checkPushReceipts(now) },
+  { name: "deliver-webhooks", run: (now) => deliverWebhooks(now) },
 ];
 
 export async function tick(now: Date, jobs: Job[] = scheduledJobs): Promise<{ failed: string[] }> {

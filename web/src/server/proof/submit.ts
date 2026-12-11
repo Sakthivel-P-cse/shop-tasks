@@ -268,7 +268,7 @@ export async function submitStep(
   return stored;
 }
 
-async function requireGenuineApp(credentials: Credentials, verifier: IntegrityVerifier = unconfiguredVerifier): Promise<"OK" | "UNSUPPORTED"> {
+export async function requireGenuineApp(credentials: Credentials, verifier: IntegrityVerifier = unconfiguredVerifier): Promise<"OK" | "UNSUPPORTED"> {
   const level = credentials.integrityToken ? await verifier.verify(credentials.integrityToken, credentials.nonce ?? "") : "FAILED";
   if (level === "FAILED") throw new AppError("FORBIDDEN", "This phone or app could not be verified");
   return level;

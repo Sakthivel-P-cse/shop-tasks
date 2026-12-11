@@ -32,6 +32,8 @@ export default function DeliveryScreen() {
     setError("");
     try {
       const [next, viewer] = await Promise.all([api.request<PublicRun>(path), api.request<Me>("/me")]);
+      // Sent back to the start: the old send ids belong to the previous try.
+      if (next.status === "PENDING" && next.reason) sendIds.current = {};
       setRun(next);
       setMe(viewer);
     } catch (e) {
