@@ -68,6 +68,7 @@ model Site {
   transfersOut Transfer[] @relation("TransferFrom")
   transfersIn  Transfer[] @relation("TransferTo")
   triggerRules TriggerRule[]
+  spotCheckSetting SpotCheckSetting?
 }
 
 model User {
@@ -325,6 +326,16 @@ model Position {
 
   @@index([runId, at])
   @@index([at])
+}
+
+/** Random surprise checks at a site. Off by default. */
+model SpotCheckSetting {
+  id      String  @id @default(uuid())
+  siteId  String  @unique
+  site    Site    @relation(fields: [siteId], references: [id])
+  enabled Boolean @default(false)
+  perWeek Int     @default(2)
+  minutes Int     @default(15)
 }
 
 /** When `event` happens at `siteId`, make one automatic task of this type. */

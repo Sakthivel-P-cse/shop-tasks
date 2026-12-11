@@ -9,6 +9,7 @@ import { checkPushReceipts, deliverNotifications } from "@/server/notify/deliver
 import { deleteOldFiles } from "./retention";
 import { assignWaitingRuns } from "./assign";
 import { reassignIgnored } from "./reassign";
+import { runSpotChecks } from "@/server/automation/spot-check";
 
 export interface Job {
   name: string;
@@ -27,6 +28,7 @@ const scheduledJobs: Job[] = [
   { name: "close-tickets", run: closeResolvedTickets },
   { name: "assign-waiting", run: assignWaitingRuns },
   { name: "reassign-ignored", run: reassignIgnored },
+  { name: "spot-check", run: (now) => runSpotChecks(now) },
   // Last, so everything created above goes out in the same minute.
   { name: "deliver-notifications", run: (now) => deliverNotifications(now) },
   { name: "push-receipts", run: (now) => checkPushReceipts(now) },
