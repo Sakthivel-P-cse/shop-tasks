@@ -1,12 +1,14 @@
 import type { Me, PublicRun } from "@shop/shared";
-import { ApiError, summarizeDay } from "@shop/shared";
+import { ApiError, summarizeDay, supportLink } from "@shop/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, Text, View } from "react-native";
 import { api, signOut } from "../lib/auth";
 import { isLockOn, setLock } from "../lib/lock";
 import { cancelReminders, setUpNotifications } from "../lib/notifications";
 import { Button, DayBoard, ErrorText, messageOf, styles, TaskCard, Tile } from "../lib/ui";
+
+const supportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL;
 
 export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
@@ -106,6 +108,17 @@ export default function Home() {
             title={lockOn ? "Turn off fingerprint lock" : "Lock app with fingerprint"}
             onPress={() => setLock(!lockOn).then(() => setLockOn(!lockOn)).catch((e) => setError(messageOf(e)))}
           />
+          {supportEmail && (
+            <Button
+              variant="quiet"
+              icon="mail-outline"
+              title="Report a problem"
+              onPress={() =>
+                Linking.openURL(supportLink(supportEmail, { from: "phone app", screen: "Home", role: me.role }))
+                  .catch(() => setError(`No email app on this phone. Write to ${supportEmail}`))
+              }
+            />
+          )}
           <Button variant="quiet" icon="log-out-outline" title="Log out" onPress={logout} />
         </>
       ) : (

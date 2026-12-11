@@ -1,13 +1,15 @@
 "use client";
 
-import type { Me } from "@shop/shared";
+import { supportLink, type Me } from "@shop/shared";
 import {
   ArrowLeftRight, Award, Bot, CalendarOff, ChartColumn, ClipboardCheck, Download, Droplet, Gift, KeyRound, LayoutDashboard, LifeBuoy,
-  ListChecks, LogOut, Menu, PlusCircle, Receipt, ScanEye, Store, Trophy, Truck, Upload, Users, X, type LucideIcon,
+  ListChecks, LogOut, Mail, Menu, PlusCircle, Receipt, ScanEye, Store, Trophy, Truck, Upload, Users, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
 
 type Item = [href: string, label: string, icon: LucideIcon, adminOnly?: boolean];
 
@@ -98,6 +100,15 @@ export function Nav({ me, onLogout }: { me: Me; onLogout: () => void }) {
               </div>
             ))}
         </nav>
+        {supportEmail && (
+          <a
+            className="flex items-center gap-2 border-t border-white/80 px-5 py-2 text-sm hover:bg-white/70"
+            href={supportLink(supportEmail, { from: "website", screen: pathname, role: me.role })}
+          >
+            <Mail aria-hidden className="size-4" />
+            Report a problem
+          </a>
+        )}
         <div className="flex items-center justify-between gap-2 border-t border-white/80 px-5 py-3">
           <span className="truncate font-semibold">{me.name}</span>
           <button className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-white/70" onClick={onLogout}>
