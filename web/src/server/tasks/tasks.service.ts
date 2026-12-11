@@ -5,7 +5,7 @@ import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { isOnLeave } from "@/server/leave/service";
-import { notifySiteManagers } from "@/server/notify/service";
+import { notifySupervisors } from "@/server/notify/service";
 import { isOwnedFileKey } from "@/server/storage/storage";
 import { lockAssignee } from "./repo";
 
@@ -42,7 +42,7 @@ async function materializeTask(
   });
 
   if (task.assigneeId && !available) {
-    await notifySiteManagers(task.siteId, {
+    await notifySupervisors({ siteId: task.siteId, personRole: assignee?.role ?? "STAFF", date }, {
       kind: "RUN_UNASSIGNED",
       title: "Task needs reassignment",
       body: `The assigned person is unavailable for “${task.title}”.`,
@@ -117,4 +117,24 @@ export async function createTask(
   };
 
   return tx ? write(tx) : db.$transaction(write);
+}
+
+export function listTasks(actor: AuthUser): Promise<Task[]> {
+  if (actor.role === "STAFF") throw new AppError("FORBIDDEN", "You are not allowed to see tasks");
+  return db.task.findMany({
+    where: { siteId: actor.role === "ADMIN" ? undefined : (actor.siteId ?? "none") },
+    orderBy: [{ active: "desc" }, { title: "asc" }],
+  });
+}
+
+/** Stops a task from making new runs (or starts it again). Runs already made are left alone. */
+export async function setTaskActive(actor: AuthUser, id: string, active: boolean): Promise<Task> {
+  if (actor.role === "STAFF") throw new AppError("FORBIDDEN", "You are not allowed to change tasks");
+  const task = await db.task.findFirst({
+    where: { id, siteId: actor.role === "ADMIN" ? undefined : (actor.siteId ?? "none") },
+  });
+  if (!task) throw new AppError("NOT_FOUND", "Task not found");
+  const updated = await db.task.update({ where: { id }, data: { active } });
+  await audit({ actorId: actor.id, action: active ? "TASK_RESUMED" : "TASK_STOPPED", target: id });
+  return updated;
 }

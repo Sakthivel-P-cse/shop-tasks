@@ -212,6 +212,63 @@ export default function TasksPage() {
           </fieldset>
         </form>
       )}
+      <TaskList key={saved} />
     </>
+  );
+}
+
+interface TaskRow {
+  id: string;
+  title: string;
+  repeat: "ONCE" | "DAILY";
+  deadlineTime: string;
+  active: boolean;
+}
+
+/** Every task, so a daily one made by mistake can be stopped. */
+function TaskList() {
+  const [tasks, setTasks] = useState<TaskRow[] | null>(null);
+  const [error, setError] = useState("");
+
+  async function load() {
+    try {
+      setTasks(await api.request<TaskRow[]>("/tasks"));
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  }
+  useEffect(() => {
+    void Promise.resolve().then(load);
+  }, []);
+
+  async function toggle(task: TaskRow) {
+    setError("");
+    try {
+      await post(`/tasks/${task.id}`, { active: !task.active }, "PATCH");
+      await load();
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  }
+
+  return (
+    <section className="card space-y-2">
+      <h2 className="text-lg font-semibold">All tasks</h2>
+      <ErrorText message={error} />
+      {tasks?.length === 0 && <p className="text-sm text-slate-600">No tasks yet.</p>}
+      <ul className="divide-y divide-slate-100 text-sm">
+        {tasks?.map((t) => (
+          <li key={t.id} className="flex items-center justify-between py-2">
+            <span>
+              {t.title} · {t.repeat === "DAILY" ? "every day" : "once"} · due {t.deadlineTime}
+              {!t.active && <em className="ml-2 text-slate-500">stopped</em>}
+            </span>
+            <button className="btn-light" onClick={() => toggle(t)}>
+              {t.active ? "Stop" : "Start again"}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

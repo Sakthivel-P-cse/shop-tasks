@@ -22,7 +22,14 @@ async function listRuns(where: Prisma.TaskRunWhereInput): Promise<PublicRun[]> {
 
 export async function myRuns(actor: AuthUser, date: string): Promise<PublicRun[]> {
   if (!actor.siteId) return [];
-  return listRuns({ date, siteId: actor.siteId, ...ownOrOpen(actor) });
+  return listRuns({
+    siteId: actor.siteId,
+    OR: [
+      { AND: [{ date }, ownOrOpen(actor)] },
+      // Work left over from an earlier day (including a rejected task) stays with its owner until done.
+      { assigneeId: actor.id, status: { in: OPEN_RUN_STATUSES }, date: { lt: date } },
+    ],
+  });
 }
 
 export async function boardRuns(actor: AuthUser, date: string): Promise<PublicRun[]> {
