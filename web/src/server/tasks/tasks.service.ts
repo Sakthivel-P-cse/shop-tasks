@@ -88,6 +88,9 @@ export async function createTask(
   if (startToday && istDateTime(today, data.deadlineTime) < now) {
     throw new AppError("VALIDATION", "Today's deadline has already passed");
   }
+  if (data.assignMode === "AUTO" && data.assigneeId) {
+    throw new AppError("VALIDATION", "An automatic task is not given to one person in advance");
+  }
   if (data.referencePhotoKey && !isOwnedFileKey(data.referencePhotoKey, "reference", actor.id)) {
     throw new AppError("VALIDATION", "Choose a reference photo you uploaded");
   }

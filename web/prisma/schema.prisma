@@ -23,6 +23,12 @@ enum Client {
   MOBILE
 }
 
+enum AssignMode {
+  PERSON
+  SITE_OPEN
+  AUTO
+}
+
 enum TaskRepeat {
   ONCE
   DAILY
@@ -162,6 +168,7 @@ model Task {
   customerPhone     String?
   cashDue           Float?
   expectedCode      String?
+  assignMode        AssignMode @default(PERSON)
   active            Boolean    @default(true)
   runs              TaskRun[]
 
@@ -184,6 +191,10 @@ model TaskRun {
   /** Steps finished so far. The next step to submit has this index. */
   stepsDone     Int            @default(0)
   flagReason    String?
+  /** When the run was last given to someone, and when that person accepted it (automatic tasks). */
+  assignedAt    DateTime?
+  acceptedAt    DateTime?
+  tries         Int            @default(0)
   submittedAt   DateTime?
   reviewedById  String?
   reviewedBy    User?          @relation("RunReviewer", fields: [reviewedById], references: [id])

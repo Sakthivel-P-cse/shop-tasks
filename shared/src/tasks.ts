@@ -37,6 +37,8 @@ export const taskCreateSchema = z.object({
   assigneeId: z.uuid().nullish(),
   deadlineTime: deadlineTimeSchema,
   repeat: z.enum(["ONCE", "DAILY", "WEEKLY", "MONTHLY"]),
+  /** AUTO: the checked-in staff member with the fewest open tasks gets it. */
+  assignMode: z.enum(["PERSON", "SITE_OPEN", "AUTO"]).optional(),
   startToday: z.boolean().optional(),
   referencePhotoKey: z.string().min(1).max(120).nullish(),
   voiceNoteKey: z.string().min(1).max(120).nullish(),
