@@ -7,6 +7,7 @@ interface NotificationInput {
   body: string;
   runId?: string;
   dedupeKey: string;
+  createdAt?: Date;
 }
 
 export async function notify(userId: string, notification: NotificationInput, tx: Prisma.TransactionClient = db): Promise<void> {

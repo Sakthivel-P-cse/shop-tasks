@@ -21,7 +21,7 @@ it("concurrent and repeated ticks produce one run and one reassignment notificat
   const { siteA, admin, managerA, staffA } = await makeOrg();
   const type = await createTaskType(actor(admin.user), { name: "Labels", steps: [{ name: "Print", proofs: ["CHECK"] }] });
   const task = await createTask(actor(managerA.user), {
-    taskTypeId: type.id, title: "Print labels", details: "", siteId: siteA.id, assigneeId: staffA.user.id, repeat: "DAILY", deadlineTime: "10:00",
+    taskTypeId: type.id, title: "Print labels", details: "", siteId: siteA.id, assigneeId: staffA.user.id, repeat: "DAILY", deadlineTime: "20:00",
   }, istDateTime("2026-01-01", "09:00"));
   await db.user.update({ where: { id: staffA.user.id }, data: { active: false } });
 

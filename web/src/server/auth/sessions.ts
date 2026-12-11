@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { istDate } from "@shop/shared";
 import type { Client, User } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
+import { notifySupervisors } from "@/server/notify/service";
 import { hashPassword, verifyPassword } from "./password";
 import { sessionsRepo } from "./sessions.repo";
 import { hashToken, newRefreshToken, signAccess } from "./tokens";
@@ -93,7 +95,21 @@ async function bindDevice(userId: string, deviceId: string): Promise<void> {
     create: { userId, deviceId },
     update: changed ? { deviceId, pushToken: null } : {},
   });
-  if (changed) await audit({ actorId: userId, action: "DEVICE_REPLACED", target: userId, deviceId });
+  if (!changed) return;
+  await audit({ actorId: userId, action: "DEVICE_REPLACED", target: userId, deviceId });
+  await alertNewPhone(userId, deviceId);
+}
+
+async function alertNewPhone(userId: string, deviceId: string): Promise<void> {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, role: true, siteId: true } });
+  if (!user.siteId) return;
+  const now = new Date();
+  await notifySupervisors({ siteId: user.siteId, personRole: user.role, date: istDate(now) }, {
+    kind: "NEW_PHONE",
+    title: "New phone",
+    body: `${user.name} logged in on a different phone.`,
+    dedupeKey: `new-phone:${userId}:${deviceId}:${istDate(now)}`,
+  });
 }
 
 export async function login(input: LoginInput, now: Date): Promise<Tokens> {
@@ -168,7 +184,18 @@ export async function refresh(token: string, now: Date, deviceId?: string): Prom
   throw signedOut();
 }
 
-export const logout = (sessionId: string): Promise<void> => sessionsRepo.revoke(sessionId);
+/** A shared phone must stop getting the previous person's reminders. */
+const forgetPushToken = async (userId: string): Promise<void> => {
+  await db.device.updateMany({ where: { userId }, data: { pushToken: null } });
+};
 
-export const revokeAllSessions = (userId: string, exceptSessionId?: string): Promise<void> =>
-  sessionsRepo.revokeForUser(userId, { exceptId: exceptSessionId });
+export async function logout(sessionId: string): Promise<void> {
+  const session = await sessionsRepo.findWithUser(sessionId);
+  await sessionsRepo.revoke(sessionId);
+  if (session?.client === "MOBILE") await forgetPushToken(session.userId);
+}
+
+export async function revokeAllSessions(userId: string, exceptSessionId?: string): Promise<void> {
+  await sessionsRepo.revokeForUser(userId, { exceptId: exceptSessionId });
+  if (!exceptSessionId) await forgetPushToken(userId);
+}

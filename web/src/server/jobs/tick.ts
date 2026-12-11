@@ -1,6 +1,10 @@
 import { dailyRuns } from "./daily-runs";
 import { closeStaleShifts } from "./close-stale-shifts";
 import { escalateReview } from "./escalate-review";
+import { sendDailySummary } from "./daily-summary";
+import { markOverdue } from "./overdue";
+import { sendReminders } from "./reminders";
+import { checkPushReceipts, deliverNotifications } from "@/server/notify/deliver";
 import { deleteOldFiles } from "./retention";
 
 export interface Job {
@@ -13,6 +17,12 @@ const scheduledJobs: Job[] = [
   { name: "escalate-review", run: escalateReview },
   { name: "close-stale-shifts", run: closeStaleShifts },
   { name: "delete-old-files", run: deleteOldFiles },
+  { name: "overdue", run: markOverdue },
+  { name: "reminders", run: sendReminders },
+  { name: "daily-summary", run: sendDailySummary },
+  // Last, so everything created above goes out in the same minute.
+  { name: "deliver-notifications", run: (now) => deliverNotifications(now) },
+  { name: "push-receipts", run: (now) => checkPushReceipts(now) },
 ];
 
 export async function tick(now: Date, jobs: Job[] = scheduledJobs): Promise<{ failed: string[] }> {

@@ -212,6 +212,9 @@ model Notification {
   createdAt DateTime  @default(now())
   sentAt    DateTime?
   readAt    DateTime?
+  ticketId         String?
+  pushToken        String?
+  receiptCheckedAt DateTime?
 
   @@index([userId, createdAt])
 }
