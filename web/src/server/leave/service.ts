@@ -110,6 +110,9 @@ export async function reassignRun(actor: AuthUser, runId: string, userId: string
       data: run.assigneeId === userId ? { assigneeId: userId } : {
         ...clearReview,
         assigneeId: userId,
+        // The new person accepts it themselves, with a fresh 15 minutes.
+        acceptedAt: null,
+        assignedAt: new Date(),
         status: run.status === "IN_PROGRESS" ? "PENDING" : run.status,
       },
       select: publicRunSelect,

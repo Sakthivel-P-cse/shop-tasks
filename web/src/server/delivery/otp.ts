@@ -1,5 +1,5 @@
 import { createHmac, randomInt } from "node:crypto";
-import { istDate, istDateTime } from "@shop/shared";
+import { addDays, istDate, istDateTime } from "@shop/shared";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -42,8 +42,12 @@ export async function sendDeliveryOtp(runId: string, now: Date, sms: SmsSender =
   const phone = run.task.customerPhone;
   if (!phone) throw new AppError("VALIDATION", "This delivery has no customer phone");
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    // Valid until the end of the day it is sent, so a delivery carried over can still be completed.
-  const claimed = await claimSend(runId, istDateTime(istDate(now), "23:59"), hashOtp(runId, code), now);
+  // Valid until the end of the day it is sent, so a delivery carried over can still be completed.
+  const today = istDate(now);
+  const endOfToday = istDateTime(today, "23:59");
+  // In the day's last minute that moment has passed, so the code lasts through the next day.
+  const expiresAt = endOfToday > now ? endOfToday : istDateTime(addDays(today, 1), "23:59");
+  const claimed = await claimSend(runId, expiresAt, hashOtp(runId, code), now);
   if (!claimed) throw new AppError("CONFLICT", "Wait 60 seconds between codes, and send at most 3");
   await sms.send(phone, `Your delivery code is ${code}. Give it to the delivery person.`);
 }

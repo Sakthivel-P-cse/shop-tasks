@@ -63,7 +63,7 @@ function TypeForm({
           <input name="name" className="input" defaultValue={current?.name} maxLength={80} required />
         </Field>
         {steps.map((step, index) => (
-          <fieldset key={step.id} className="space-y-2 rounded-md border border-slate-200 px-3 pb-3">
+          <fieldset key={step.id} className="space-y-2 rounded-md border border-line px-3 pb-3">
             <legend className="px-1 text-sm font-medium">Step {index + 1}</legend>
             <Field label={`Step ${index + 1} name`}>
               <input
@@ -131,7 +131,7 @@ function TypeForm({
             Add step
           </button>
         )}
-        <p className="text-sm text-slate-600">Only tasks whose steps use Check proof can be submitted in this phase.</p>
+        <p className="text-sm text-muted">Only tasks whose steps use Check proof can be submitted in this phase.</p>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="trackLocation" defaultChecked={current?.trackLocation} /> Track location during the task
         </label>
@@ -185,7 +185,7 @@ export default function TaskTypesPage() {
             <h2 className="font-semibold">{type.name}</h2>
             {isAdmin && <button className="btn-light" onClick={() => setEditing(type)}>Edit {type.name}</button>}
           </div>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             {type.active ? "Active" : "Inactive"}{type.trackLocation && " · Location tracking"}
           </p>
           <ol className="list-decimal pl-5 text-sm">

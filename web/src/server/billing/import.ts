@@ -5,6 +5,7 @@ import { isPrismaError } from "@/lib/prisma-errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { requireAdmin } from "@/server/auth/require";
+import { OPEN_RUN_STATUSES } from "@/server/tasks/repo";
 import type { BillInput } from "./connector";
 import { onBillCreated } from "./events";
 import { FLAG_SETTINGS, flagsFor } from "./flags";
@@ -80,6 +81,11 @@ export async function importBills(by: BillImporter, bills: BillInput[]): Promise
         data: { type: b.type, flags, reviewedById: null },
       });
       updated += count;
+      // Nobody should deliver, or collect cash for, a bill that no longer stands.
+      await tx.taskRun.updateMany({
+        where: { task: { billExternalId: b.externalId }, status: { in: OPEN_RUN_STATUSES } },
+        data: { status: "EXCUSED", reason: `Bill ${b.type.toLowerCase()}` },
+      });
     }
     // In the same transaction: a bill is never saved without its delivery task.
     for (const bill of bills) {

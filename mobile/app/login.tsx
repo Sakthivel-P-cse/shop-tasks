@@ -1,7 +1,7 @@
 import { ApiError } from "@shop/shared";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { signIn } from "../lib/auth";
 import { Button, ErrorText, Field, messageOf, styles } from "../lib/ui";
 
@@ -30,6 +30,10 @@ export default function Login() {
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerBackVisible: false }} />
+      <View style={styles.board}>
+        <Text style={styles.boardCount}>Shop Tasks</Text>
+        <Text style={styles.boardText}>Every task, done on time, with proof.</Text>
+      </View>
       <Text style={styles.title}>Log in</Text>
       <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />

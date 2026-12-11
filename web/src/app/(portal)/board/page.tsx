@@ -4,6 +4,7 @@ import { dateSchema, istDate, type PublicRun, type PublicUser } from "@shop/shar
 import { useEffect, useState } from "react";
 import { api, messageOf, post } from "@/lib/client";
 import { ErrorText, Field, formValues } from "@/lib/forms";
+import { DayBoard, StatusBadge, TimePlate } from "@/components/day";
 import { useMe } from "../me-context";
 
 interface Notification {
@@ -12,8 +13,6 @@ interface Notification {
   body: string;
   createdAt: string;
 }
-
-const clock = new Intl.DateTimeFormat("en-IN", { timeStyle: "short", timeZone: "Asia/Kolkata" });
 
 export default function BoardPage() {
   const me = useMe();
@@ -94,7 +93,7 @@ export default function BoardPage() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-semibold">Task board</h1>
+        <h1>Task board</h1>
         <div className="flex items-end gap-2">
           <Field label="Date (IST)">
             <input className="input" type="date" value={date} onChange={(e) => {
@@ -111,24 +110,10 @@ export default function BoardPage() {
       </div>
       <ErrorText message={error || loadingError} />
       {result && <p role="status" className="card text-sm">{result}</p>}
-      {notifications.length > 0 && (
-        <section className="card space-y-2" aria-labelledby="notifications-heading">
-          <h2 id="notifications-heading" className="font-semibold">Notifications</h2>
-          <ul className="max-h-60 space-y-2 overflow-auto text-sm" tabIndex={0} aria-label="Recent notifications">
-            {notifications.map((notice) => (
-              <li key={notice.id} className="border-b border-slate-100 pb-2">
-                <p><strong>{notice.title}</strong> · <time dateTime={notice.createdAt}>
-                  {new Date(notice.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
-                </time></p>
-                <p>{notice.body}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {!date && <p className="card">Choose a date to see its runs.</p>}
       {date && !runs && !loadingError && <p role="status">Loading runs…</p>}
       {runs?.length === 0 && <p className="card">No task runs for this date.</p>}
+      {runs && runs.length > 0 && <DayBoard runs={runs} />}
       {[...groups].map(([assigneeId, group]) => {
         const assignee = group[0].assignee;
         return (
@@ -137,7 +122,7 @@ export default function BoardPage() {
               <h2 className="font-semibold">{assignee?.name ?? "Unassigned"}</h2>
               {assignee && <a className="btn-light" href={`tel:${assignee.phone}`} aria-label={`Call ${assignee.name}`}>Call</a>}
             </div>
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-line">
               {group.map((run) => {
                 const canReassign = me.role === "ADMIN" || !run.assigneeId || people.some(
                   (person) => person.id === run.assigneeId && person.role === "STAFF" && person.siteId === run.siteId,
@@ -147,34 +132,41 @@ export default function BoardPage() {
                   (me.role === "ADMIN" || person.role === "STAFF"),
                 );
                 return (
-                  <li key={run.id} className="space-y-2 py-3 text-sm">
-                    <p className="font-medium">
-                      {run.task.title}
-                      {run.task.automatic && <span className="ml-2 text-xs text-slate-600">Automatic</span>}
-                    </p>
-                    <p>
-                      {run.site.name} · Due <time dateTime={run.dueAt}>{clock.format(new Date(run.dueAt))} IST</time>
-                      {" · "}<span className="capitalize">{run.status.replaceAll("_", " ").toLowerCase()}</span>
-                    </p>
-                    {run.reason && <p className="text-slate-700">{run.reason}</p>}
-                    {run.assigneeId && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
-                      <button className="btn-light" type="button" onClick={() => nudge(run)}>
-                        Nudge
-                      </button>
+                  <li key={run.id} className="flex gap-4 py-4 text-sm">
+                    <TimePlate run={run} />
+                    <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-base font-bold">
+                          {run.task.title}
+                          {run.task.automatic && <span className="ml-2 text-xs font-medium text-muted">Automatic</span>}
+                        </p>
+                        <p className="text-muted">{run.site.name}</p>
+                      </div>
+                      <StatusBadge status={run.status} />
+                    </div>
+                    {run.reason && <p className="text-muted">{run.reason}</p>}
+                    {["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {run.assigneeId && (
+                          <button className="btn-light" type="button" onClick={() => nudge(run)}>
+                            Nudge
+                          </button>
+                        )}
+                        {canReassign && eligible.length > 0 && (
+                          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => reassign(e, run)}>
+                            <select className="input !w-56" name="userId" aria-label={`Reassign ${run.task.title} to`} defaultValue="" required disabled={moving !== null}>
+                              <option value="">Reassign to…</option>
+                              {eligible.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                            </select>
+                            <button className="btn-light" disabled={moving !== null}>
+                              {moving === run.id ? "Reassigning…" : "Reassign"}
+                            </button>
+                          </form>
+                        )}
+                      </div>
                     )}
-                    {canReassign && eligible.length > 0 && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
-                      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => reassign(e, run)}>
-                        <Field label={`Reassign ${run.task.title} to`}>
-                          <select className="input" name="userId" defaultValue="" required disabled={moving !== null}>
-                            <option value="">Choose a person</option>
-                            {eligible.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-                          </select>
-                        </Field>
-                        <button className="btn-light disabled:opacity-50" disabled={moving !== null}>
-                          {moving === run.id ? "Reassigning…" : "Reassign"}
-                        </button>
-                      </form>
-                    )}
+                    </div>
                   </li>
                 );
               })}
@@ -182,6 +174,21 @@ export default function BoardPage() {
           </section>
         );
       })}
+      {notifications.length > 0 && (
+        <section className="card space-y-2" aria-labelledby="notifications-heading">
+          <h2 id="notifications-heading" className="font-semibold">Notifications</h2>
+          <ul className="max-h-60 space-y-2 overflow-auto text-sm" tabIndex={0} aria-label="Recent notifications">
+            {notifications.map((notice) => (
+              <li key={notice.id} className="border-b border-line pb-2">
+                <p><strong>{notice.title}</strong> · <time dateTime={notice.createdAt}>
+                  {new Date(notice.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+                </time></p>
+                <p>{notice.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

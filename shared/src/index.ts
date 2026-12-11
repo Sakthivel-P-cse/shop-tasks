@@ -9,3 +9,4 @@ export * from "./integrations";
 export * from "./transfers";
 export * from "./automation";
 export * from "./ranking";
+export * from "./day";

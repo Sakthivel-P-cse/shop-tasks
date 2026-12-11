@@ -88,16 +88,16 @@ export default function Tickets() {
           <Field label="How many" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
         </>
       ) : (
-        CATEGORIES.map((c) => <Button key={c} title={`${c === category ? "✓ " : ""}${label(c)}`} onPress={() => setCategory(c)} />)
+        CATEGORIES.map((c) => <Button key={c} variant={c === category ? "primary" : "secondary"} title={`${c === category ? "✓ " : ""}${label(c)}`} onPress={() => setCategory(c)} />)
       )}
       <Field label="What is the problem?" value={description} onChangeText={setDescription} multiline maxLength={2000} />
       {photo ? <Image alt="Your photo" source={{ uri: photo }} style={{ width: "100%", height: 200 }} resizeMode="contain" /> : null}
-      <Button title={photo ? "Retake photo" : "Add photo"} onPress={takePhoto} />
+      <Button variant="secondary" icon="camera" title={photo ? "Retake photo" : "Add photo"} onPress={takePhoto} />
       <Button title="Send ticket" onPress={raise} disabled={busy || !description.trim()} />
       <Text style={styles.title}>Your tickets</Text>
       {tickets.map((t) => (
         <View key={t.id} style={styles.field}>
-          <Button title={t.description.slice(0, 60)} onPress={() => router.push({ pathname: "/ticket/[id]", params: { id: t.id } })} />
+          <Button variant="secondary" title={t.description.slice(0, 60)} onPress={() => router.push({ pathname: "/ticket/[id]", params: { id: t.id } })} />
           <Text style={styles.text}>{label(t.status)} · with {t.assignee?.name ?? "nobody"}</Text>
         </View>
       ))}

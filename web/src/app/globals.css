@@ -1,23 +1,226 @@
 @import "tailwindcss";
 
+/* Open water: frosted glass floating over a slow ocean. See DESIGN.md. */
+@theme {
+  --font-sans: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
+  --color-board: #06294a;
+  --color-board-soft: #1b4f7a;
+  --color-marigold: #ffc42e;
+  --color-action: #0369a1;
+  --color-action-deep: #075985;
+  --color-ink: #062033;
+  --color-muted: #31536b;
+  --color-ground: #dff3fd;
+  --color-line: #bfdcec;
+}
+
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-ground text-ink antialiased;
+  min-height: 100dvh;
+}
+
+/* The ocean behind the glass: light pools that drift, and swell along the bottom edge. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -12%;
+  z-index: -2;
+  background:
+    radial-gradient(34rem 34rem at 14% 18%, rgb(56 189 248 / 0.75), transparent 65%),
+    radial-gradient(32rem 32rem at 86% 14%, rgb(34 211 238 / 0.7), transparent 65%),
+    radial-gradient(42rem 42rem at 72% 84%, rgb(37 99 235 / 0.45), transparent 65%),
+    radial-gradient(32rem 32rem at 22% 88%, rgb(45 212 191 / 0.55), transparent 65%),
+    linear-gradient(160deg, #eefaff, #cdeafb);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+body::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: -1200px;
+  bottom: 0;
+  height: 11rem;
+  z-index: -1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180' preserveAspectRatio='none'%3E%3Cpath fill='%230284c7' fill-opacity='.2' d='M0 80Q150 20 300 80T600 80T900 80T1200 80V180H0Z'/%3E%3Cpath fill='%230369a1' fill-opacity='.16' d='M0 120Q150 170 300 120T600 120T900 120T1200 120V180H0Z'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 1200px 100%;
+  animation: swell 18s linear infinite;
+  pointer-events: none;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(4%, -3%, 0) rotate(4deg) scale(1.06);
+  }
+}
+@keyframes swell {
+  to {
+    transform: translateX(-1200px);
+  }
+}
+
+::selection {
+  @apply bg-marigold text-ink;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-action);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  accent-color: var(--color-action);
+}
+
+/* Unlayered on purpose: every page's headings and tables take the same voice without editing each page. */
+main h1 {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+main h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+main table {
+  font-variant-numeric: tabular-nums;
+}
+main th {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+main tbody tr {
+  border-top: 1px solid var(--color-line);
+}
+main tbody tr:hover {
+  background: color-mix(in srgb, var(--color-marigold) 9%, transparent);
+}
+main td {
+  padding-block: 0.625rem;
 }
 
 @layer components {
   .input {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-blue-600;
+    @apply w-full rounded-xl border border-line bg-white/70 px-3 py-2.5 text-[0.9375rem] font-normal text-ink transition-colors hover:border-muted focus:border-action;
   }
   .btn {
-    @apply rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-br from-sky-600 to-blue-700 px-5 py-2.5 text-[0.9375rem] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_22px_-10px_rgb(3_105_161/0.8)] transition hover:-translate-y-px hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-light {
-    @apply rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-100;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/90 bg-white/60 px-3.5 py-2 shadow-[0_6px_16px_-12px_rgb(6_41_74/0.6)] text-sm font-semibold text-ink transition hover:border-action hover:text-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .card {
-    @apply rounded-lg border border-slate-200 bg-white p-5;
+    @apply rounded-3xl border border-white/80 bg-white/45 p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),0_24px_48px_-28px_rgb(6_41_74/0.55)] backdrop-blur-xl backdrop-saturate-150;
+  }
+  .glass-board {
+    @apply relative overflow-hidden border border-white/25 bg-board/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_28px_56px_-26px_rgb(6_41_74/0.85)] backdrop-blur-2xl;
   }
   .error {
-    @apply rounded-md bg-red-50 px-3 py-2 text-sm text-red-800;
+    @apply rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800;
+  }
+  .plate {
+    @apply flex w-20 shrink-0 flex-col items-center justify-center self-start rounded-2xl px-1 py-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_8px_16px_-10px_rgb(6_41_74/0.7)] text-center leading-none tabular-nums;
+  }
+}
+
+/* Water level inside a panel: two waves sliding at different speeds. */
+.wave {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 200%;
+  height: 2.75rem;
+  margin-bottom: -0.5px;
+  animation: wave 7s linear infinite;
+}
+.wave + .wave {
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+@keyframes wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.fill-up {
+  animation: fill-up 1.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes fill-up {
+  from {
+    height: 0;
+  }
+}
+.bubble {
+  position: absolute;
+  bottom: -2rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(255 255 255 / 0.75);
+  background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.6), transparent 60%);
+  animation: rise 9s ease-in infinite;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  to {
+    transform: translateY(-22rem);
+    opacity: 0;
+  }
+}
+
+/* The route line and the day's cards surface once when they load. */
+@keyframes stop-in {
+  from {
+    transform: scale(0.2);
+  }
+}
+.stop {
+  animation: stop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+main > .card,
+main > section {
+  animation: surface 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+main > :nth-child(4) {
+  animation-delay: 80ms;
+}
+main > :nth-child(5) {
+  animation-delay: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  .stop,
+  .wave,
+  .fill-up,
+  main > .card,
+  main > section {
+    animation: none;
+  }
+  .bubble {
+    display: none;
+  }
+}
+
+/* People who turn transparency down get solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    background: white;
+    backdrop-filter: none;
+  }
+  .glass-board {
+    background: var(--color-board);
+    backdrop-filter: none;
   }
 }

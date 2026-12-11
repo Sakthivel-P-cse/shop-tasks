@@ -1,4 +1,4 @@
-import { refuseIfReceiveRun } from "@/server/transfers/service";
+import { refuseIfTransferNeedsRun } from "@/server/transfers/service";
 import { disputeSchema, problemSchema, type PublicTicket } from "@shop/shared";
 import type { z } from "zod";
 import { db } from "@/lib/db";
@@ -26,7 +26,7 @@ export async function reportProblem(
 ): Promise<PublicTicket> {
   const data = problemSchema.parse(input);
   const run = await ownRun(actor, runId);
-  await refuseIfReceiveRun(runId);
+  await refuseIfTransferNeedsRun(runId);
   return db.$transaction(async (tx) => {
     const { count } = await tx.taskRun.updateMany({
       where: { id: runId, assigneeId: actor.id, status: { in: OPEN_RUN_STATUSES } },

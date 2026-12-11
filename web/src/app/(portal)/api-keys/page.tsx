@@ -95,7 +95,7 @@ export default function ApiKeysPage() {
           </thead>
           <tbody>
             {keys.map((k) => (
-              <tr key={k.id} className="border-t border-slate-200">
+              <tr key={k.id} className="border-t border-line">
                 <td className="p-2">{k.name}</td>
                 <td className="p-2 font-mono">shk_{k.prefix}_…</td>
                 <td className="p-2">{k.scopes.join(", ")}</td>

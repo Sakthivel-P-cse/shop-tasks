@@ -2,7 +2,7 @@
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1 text-sm font-medium">
+    <label className="flex flex-col gap-1.5 text-sm font-semibold">
       <span>{label}</span>
       {children}
     </label>

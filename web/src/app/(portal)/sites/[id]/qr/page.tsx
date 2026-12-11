@@ -36,7 +36,7 @@ export default function ShopCodePage({ params }: { params: Promise<{ id: string 
   return (
     <div className="space-y-3 text-center">
       <h1 className="text-xl font-semibold">Shop code</h1>
-      <p className="text-sm text-slate-600">Staff scan this with the app. It changes every 30 seconds, so keep this screen open.</p>
+      <p className="text-sm text-muted">Staff scan this with the app. It changes every 30 seconds, so keep this screen open.</p>
       <ErrorText message={error} />
       {image && (
         // eslint-disable-next-line @next/next/no-img-element -- generated data URL

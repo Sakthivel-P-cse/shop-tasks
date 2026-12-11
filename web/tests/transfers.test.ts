@@ -1,10 +1,12 @@
+import { excuseRun } from "@/server/tasks/review.service";
+import { failRun } from "@/server/tasks/runs.service";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { reassignIgnored } from "@/server/jobs/reassign";
 import { db } from "@/lib/db";
-import { createTransfer, listTransfers, receiveTransfer } from "@/server/transfers/service";
+import { cancelTransfer, createTransfer, listTransfers, receiveTransfer } from "@/server/transfers/service";
 import { submitProof } from "@/server/proof/submit";
-import { actor, makeOrg, resetDb } from "./helpers";
+import { actor, makeOrg, makeUser, resetDb } from "./helpers";
 
 
 const now = new Date("2026-01-02T05:00:00Z");
@@ -99,4 +101,37 @@ it("a receive task is not passed around while someone is counting", async () => 
   await db.taskRun.update({ where, data: { assigneeId: org.staffB.user.id, assignedAt: now } });
   await reassignIgnored(new Date(now.getTime() + 60 * 60_000));
   expect((await db.taskRun.findUniqueOrThrow({ where })).assigneeId).toBe(org.staffB.user.id);
+});
+
+it("a pending dispatch cannot be failed or excused, which would strand the transfer", async () => {
+  const transfer = await createTransfer(godownStaff(), { toSiteId: org.siteB.id, items: items() }, now);
+  await expect(failRun(godownStaff(), transfer.dispatchRunId!, "No van")).rejects.toMatchObject({ code: "CONFLICT" });
+  await expect(excuseRun(actor(org.admin.user), transfer.dispatchRunId!, "No van", now)).rejects.toMatchObject({ code: "CONFLICT" });
+  expect((await db.taskRun.findUniqueOrThrow({ where: { id: transfer.dispatchRunId! } })).status).toBe("PENDING");
+});
+
+const pending = () => createTransfer(godownStaff(), { toSiteId: org.siteB.id, items: items() }, now);
+
+it("the sending manager cancels a pending transfer, which closes its dispatch task", async () => {
+  const t = await pending();
+  expect((await listTransfers(actor(org.managerA.user)))[0].canCancel).toBe(true);
+
+  const cancelled = await cancelTransfer(actor(org.managerA.user), t.id);
+
+  expect(cancelled).toMatchObject({ status: "CANCELLED", canCancel: false });
+  expect(await db.taskRun.findUniqueOrThrow({ where: { id: t.dispatchRunId! } })).toMatchObject({ status: "EXCUSED", reason: "Transfer cancelled" });
+  await expect(receive(t.id, 10)).rejects.toMatchObject({ message: "This transfer was cancelled" });
+});
+
+it("staff and the receiving site cannot cancel", async () => {
+  const t = await pending();
+  const otherManager = await makeUser({ role: "MANAGER", siteId: org.siteB.id });
+  await expect(cancelTransfer(godownStaff(), t.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(cancelTransfer(actor(otherManager.user), t.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  expect((await listTransfers(actor(otherManager.user)))[0].canCancel).toBe(false);
+});
+
+it("stock already dispatched cannot be cancelled", async () => {
+  const t = await dispatched();
+  await expect(cancelTransfer(actor(org.admin.user), t.id)).rejects.toMatchObject({ code: "CONFLICT" });
 });

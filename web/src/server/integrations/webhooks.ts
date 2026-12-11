@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { webhookCreateSchema, type WebhookCreate, type WebhookEvent } from "@shop/shared";
 import { db } from "@/lib/db";
+import { AppError } from "@/lib/errors";
 import type { Prisma } from "@/generated/prisma/client";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
@@ -32,7 +33,8 @@ export async function listWebhooks(actor: AuthUser) {
 export async function deactivateWebhook(actor: AuthUser, id: string): Promise<void> {
   requireAdmin(actor);
   await db.$transaction(async (tx) => {
-    await tx.webhook.update({ where: { id }, data: { active: false } });
+    const { count } = await tx.webhook.updateMany({ where: { id }, data: { active: false } });
+    if (count === 0) throw new AppError("NOT_FOUND", "Webhook not found");
     await audit({ actorId: actor.id, action: "WEBHOOK_DEACTIVATED", target: id }, tx);
   });
 }

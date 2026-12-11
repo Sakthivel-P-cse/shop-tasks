@@ -53,7 +53,7 @@ export default function TicketPage({ params }: { params: Promise<{ id: string }>
       {notice && <p role="status" className="card text-sm">{notice}</p>}
       <section className="card space-y-2 text-sm">
         <p className="font-medium">{ticket.description}</p>
-        <p className="text-slate-600">
+        <p className="text-muted">
           {ticket.site.name} · raised by {ticket.raisedBy.name} · with {ticket.assignee?.name ?? "nobody"} ·{" "}
           {ticket.status.replaceAll("_", " ").toLowerCase()}
         </p>

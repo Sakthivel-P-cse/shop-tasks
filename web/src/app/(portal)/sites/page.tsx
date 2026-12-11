@@ -114,7 +114,7 @@ export default function SitesPage() {
           </thead>
           <tbody>
             {sites.map((s) => (
-              <tr key={s.id} className="border-t border-slate-100">
+              <tr key={s.id} className="border-t border-line">
                 <td className="py-2">{s.name}</td>
                 <td>{s.kind === "SHOP" ? "Shop" : "Godown"}</td>
                 <td>{s.radiusM} m</td>
@@ -133,7 +133,7 @@ export default function SitesPage() {
             ))}
           </tbody>
         </table>
-        {sites.length === 0 && <p className="py-3 text-sm text-slate-600">No sites yet.</p>}
+        {sites.length === 0 && <p className="py-3 text-sm text-muted">No sites yet.</p>}
       </div>
     </>
   );

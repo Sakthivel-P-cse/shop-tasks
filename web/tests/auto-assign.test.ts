@@ -1,3 +1,4 @@
+import { reassignRun } from "@/server/leave/service";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/db";
@@ -73,4 +74,25 @@ it("with nobody available the task waits, managers are told once, and it goes to
   await checkIn(arrived.user.id, org.siteA.id);
   await assignWaitingRuns(later);
   expect((await db.taskRun.findUniqueOrThrow({ where: { id: run.id } })).assigneeId).toBe(arrived.user.id);
+});
+
+it("a task that changes hands must be accepted again", async () => {
+  const first = await makeUser({ siteId: org.siteA.id });
+  const second = await makeUser({ siteId: org.siteA.id });
+  const run = await autoRun();
+  const where = { id: run.id };
+
+  // Unassigned after it was accepted (as approved leave does), then picked up by the job.
+  await db.taskRun.update({ where, data: { assigneeId: null, acceptedAt: now } });
+  await checkIn(first.user.id, org.siteA.id);
+  await assignWaitingRuns(later);
+  expect(await db.taskRun.findUniqueOrThrow({ where })).toMatchObject({ assigneeId: first.user.id, acceptedAt: null });
+
+  // Moved by a manager after it was accepted.
+  await db.taskRun.update({ where, data: { acceptedAt: now } });
+  await reassignRun(actor(org.managerA.user), run.id, second.user.id);
+  const moved = await db.taskRun.findUniqueOrThrow({ where });
+  expect(moved.acceptedAt).toBeNull();
+  // The 15 minutes start again for the new person.
+  expect(moved.assignedAt!.getTime()).toBeGreaterThan(later.getTime());
 });

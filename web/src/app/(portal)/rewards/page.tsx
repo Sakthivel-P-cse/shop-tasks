@@ -96,7 +96,7 @@ export default function RewardsPage() {
           </Field>
           <div className="sm:col-span-3"><button className="btn">Send kudos</button></div>
         </fieldset>
-        <p className="text-xs text-slate-600">Up to 30 points a week. Kudos add to a person&apos;s reward points, not their ranking.</p>
+        <p className="text-xs text-muted">Up to 30 points a week. Kudos add to a person&apos;s reward points, not their ranking.</p>
       </form>
 
       {isAdmin && (
@@ -129,7 +129,7 @@ export default function RewardsPage() {
 
           <div className="card space-y-2">
             <h2 className="font-semibold">Requests to approve</h2>
-            {redemptions.length === 0 && <p className="text-sm text-slate-600">No requests waiting.</p>}
+            {redemptions.length === 0 && <p className="text-sm text-muted">No requests waiting.</p>}
             {redemptions.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="flex-1">{r.user.name} asked for {r.reward.name} ({r.cost} points)</span>

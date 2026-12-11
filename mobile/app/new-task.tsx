@@ -5,7 +5,7 @@ import { router, Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { api } from "../lib/auth";
-import { Button, ErrorText, Field, messageOf, styles } from "../lib/ui";
+import { Button, colors, ErrorText, Field, messageOf, styles } from "../lib/ui";
 
 type Site = { id: string; name: string; active: boolean };
 type Choices = { taskTypes: PublicTaskType[]; sites: Site[]; users: PublicUser[]; role: Me["role"] };
@@ -18,7 +18,7 @@ function Choice({ title, selected, disabled, onPress }: { title: string; selecte
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.input, selected && { borderColor: "#1d4ed8", backgroundColor: "#eff6ff" }]}
+      style={[styles.input, selected && { borderColor: colors.action, backgroundColor: colors.mint }]}
     >
       <Text style={styles.text}>{title}</Text>
     </Pressable>
@@ -211,8 +211,8 @@ export default function NewTask() {
           {Platform.OS === "web" ? <Text style={styles.text}>Voice recording is available on Android and iOS.</Text> : (
             <>
               {voiceNote && !recording && <Text style={styles.text}>Voice note ready.</Text>}
-              <Button title={recording ? "Stop recording" : voiceNote ? "Record again" : "Record voice note (up to 2 minutes)"} onPress={toggleRecording} disabled={busy} />
-              {voiceNote && !recording && <Button title="Remove voice note" onPress={() => setVoiceNote(null)} disabled={busy} />}
+              <Button variant="secondary" icon="mic" title={recording ? "Stop recording" : voiceNote ? "Record again" : "Record voice note (up to 2 minutes)"} onPress={toggleRecording} disabled={busy} />
+              {voiceNote && !recording && <Button variant="quiet" title="Remove voice note" onPress={() => setVoiceNote(null)} disabled={busy} />}
             </>
           )}
           <Button title="Create task" onPress={create} disabled={formLocked || !choices.taskTypes.length || !choices.sites.length} />

@@ -51,7 +51,7 @@ export default function ExportPage() {
             <input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           </Field>
         </div>
-        <p className="text-sm text-slate-600">At most 92 days and 10,000 rows. Excel opens the file directly.</p>
+        <p className="text-sm text-muted">At most 92 days and 10,000 rows. Excel opens the file directly.</p>
         <div className="flex flex-wrap gap-2">
           {LISTS.filter((l) => !l.adminOnly || me.role === "ADMIN").map((l) => (
             <button key={l.id} className="btn-light" onClick={() => download(l.id)}>

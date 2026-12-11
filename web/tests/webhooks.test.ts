@@ -1,3 +1,4 @@
+import { deactivateWebhook } from "@/server/integrations/webhooks";
 import { createHmac } from "node:crypto";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/db";
@@ -133,4 +134,8 @@ it("a ticket status change queues ticket.updated", async () => {
   const ticket = await raiseTicket(actor(org.staffA.user), { category: "EQUIPMENT", priority: "LOW", description: "Fan is loud" }, t0);
   await setStatus(admin(), ticket.id, "IN_PROGRESS", t0);
   expect(await db.webhookDelivery.count()).toBe(1);
+});
+
+it("deactivating a webhook that does not exist is not found", async () => {
+  await expect(deactivateWebhook(admin(), "00000000-0000-0000-0000-000000000000")).rejects.toMatchObject({ code: "NOT_FOUND" });
 });

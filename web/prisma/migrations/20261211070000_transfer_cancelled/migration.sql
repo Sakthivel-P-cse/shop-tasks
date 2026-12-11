@@ -1,0 +1,1 @@
+ALTER TYPE "TransferStatus" ADD VALUE 'CANCELLED';

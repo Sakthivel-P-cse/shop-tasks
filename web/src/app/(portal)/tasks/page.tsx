@@ -186,7 +186,7 @@ export default function TasksPage() {
                 </select>
               </Field>
             </div>
-            <p className="text-sm text-slate-600">For a delivery, fill these in. The customer gets a code by SMS (not yet live).</p>
+            <p className="text-sm text-muted">For a delivery, fill these in. The customer gets a code by SMS (not yet live).</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Delivery address (optional)">
                 <input className="input" name="address" maxLength={200} />
@@ -289,13 +289,13 @@ function TaskList() {
     <section className="card space-y-2">
       <h2 className="text-lg font-semibold">All tasks</h2>
       <ErrorText message={error} />
-      {tasks?.length === 0 && <p className="text-sm text-slate-600">No tasks yet.</p>}
-      <ul className="divide-y divide-slate-100 text-sm">
+      {tasks?.length === 0 && <p className="text-sm text-muted">No tasks yet.</p>}
+      <ul className="divide-y divide-line text-sm">
         {tasks?.map((t) => (
           <li key={t.id} className="flex items-center justify-between py-2">
             <span>
               {t.title} · {repeatLabel[t.repeat]} · due {t.deadlineTime}
-              {!t.active && <em className="ml-2 text-slate-500">stopped</em>}
+              {!t.active && <em className="ml-2 text-muted">stopped</em>}
             </span>
             <button className="btn-light" onClick={() => toggle(t)}>
               {t.active ? "Stop" : "Start again"}

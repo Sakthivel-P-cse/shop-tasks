@@ -163,7 +163,7 @@ export default function BillingPage() {
           </thead>
           <tbody>
             {bills.map((b) => (
-              <tr key={b.id} className="border-t border-slate-200">
+              <tr key={b.id} className="border-t border-line">
                 <td className="p-2">{new Date(b.billedAt).toLocaleString("en-IN")}</td>
                 <td className="p-2">{b.site.name}</td>
                 <td className="p-2">{b.user?.name ?? `Unlinked (${b.billingUserId})`}</td>

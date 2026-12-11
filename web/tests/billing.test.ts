@@ -171,3 +171,17 @@ it("a second user with the same billing id cannot be mapped", async () => {
   await mapBillingUser(admin(), "U-5", org.staffA.user.id);
   await expect(mapBillingUser(admin(), "U-5", other.user.id)).rejects.toMatchObject({ code: "CONFLICT" });
 });
+
+it("a cancelled bill closes its open delivery task", async () => {
+  const type = await db.taskType.create({ data: { name: "Deliver", steps: [{ name: "Drop", proofs: ["CHECK"] }] } });
+  await db.triggerRule.create({
+    data: { event: "BILL_CREATED", siteId: org.siteA.id, taskTypeId: type.id, title: "Deliver", dueInMinutes: 60 },
+  });
+  const sale: BillInput = { ...base, delivery: { phone: "+919876543210", address: "Door 1", lat: 13, lng: 80 } };
+  await importBills(admin(), [sale]);
+  const run = await db.taskRun.findFirstOrThrow({ where: { task: { billExternalId: "B-1" } } });
+
+  await importBills(admin(), [{ ...base, type: "CANCELLED" }]);
+
+  expect(await db.taskRun.findUniqueOrThrow({ where: { id: run.id } })).toMatchObject({ status: "EXCUSED", reason: "Bill cancelled" });
+});

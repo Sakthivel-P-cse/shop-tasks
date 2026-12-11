@@ -73,7 +73,7 @@ export default function ChallengesPage() {
       {items?.map(({ challenge, standings }) => (
         <section key={challenge.id} className="card space-y-2">
           <h2 className="font-semibold">{challenge.name}</h2>
-          <p className="text-sm text-slate-600">{challenge.startDate} to {challenge.endDate} · target {challenge.targetPercent}% on time</p>
+          <p className="text-sm text-muted">{challenge.startDate} to {challenge.endDate} · target {challenge.targetPercent}% on time</p>
           {standings.length === 0 ? (
             <p className="text-sm">No counted tasks yet.</p>
           ) : (

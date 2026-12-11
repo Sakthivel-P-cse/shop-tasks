@@ -3,7 +3,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { api } from "../lib/auth";
-import { Button, ErrorText, messageOf, styles } from "../lib/ui";
+import { Button, colors, ErrorText, messageOf, styles } from "../lib/ui";
 
 export default function RankingsScreen() {
   const [period, setPeriod] = useState<"week" | "month">("week");
@@ -26,15 +26,20 @@ export default function RankingsScreen() {
       <Stack.Screen options={{ title: "Rankings" }} />
       <ErrorText message={error} />
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button title={period === "week" ? "This week ✓" : "This week"} onPress={() => setPeriod("week")} />
-        <Button title={period === "month" ? "This month ✓" : "This month"} onPress={() => setPeriod("month")} />
+        <Button variant={period === "week" ? "primary" : "secondary"} title="This week" onPress={() => setPeriod("week")} />
+        <Button variant={period === "month" ? "primary" : "secondary"} title="This month" onPress={() => setPeriod("month")} />
       </View>
       <Text style={styles.title}>People</Text>
       {rankings?.people.length === 0 && <Text style={styles.text}>Nobody has 10 counted tasks yet.</Text>}
       {rankings?.people.slice(0, 10).map((p) => (
-        <Text key={p.rank} style={[styles.text, p.rank <= 3 && { fontWeight: "700" }]}>
-          {p.rank}. {p.name} ({p.site}) · {p.score}%
-        </Text>
+        <View key={p.rank} style={[styles.card, styles.row]}>
+          <Text style={[styles.cardTitle, p.rank <= 3 && { color: colors.action }]}>{p.rank}.</Text>
+          <View style={styles.grow}>
+            <Text style={styles.label}>{p.name}</Text>
+            <Text style={styles.muted}>{p.site}</Text>
+          </View>
+          <Text style={styles.cardTitle}>{p.score}%</Text>
+        </View>
       ))}
       <Text style={styles.title}>Sites</Text>
       {rankings?.sites.map((s) => (
