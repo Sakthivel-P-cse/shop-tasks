@@ -164,6 +164,24 @@ export default function TaskDetail() {
     }
   }
 
+  /** "Can't do this" and disputing a rejection both open a ticket. */
+  async function raise(kind: "problem" | "dispute") {
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await api.request(`${path}/${kind}`, { method: "POST", body: JSON.stringify({ description: reason.trim() }) });
+      setReason("");
+      setShowFailure(false);
+      setNotice(kind === "problem" ? "Reported. A ticket was raised." : "Dispute sent.");
+      await load();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function act(action: "claim" | "accept" | "fail") {
     setError("");
     setBusy(true);
@@ -202,6 +220,7 @@ export default function TaskDetail() {
           <Text style={styles.text}>{run.site.name} · {run.date} · {run.status.replaceAll("_", " ").toLowerCase()}</Text>
           {run.task.details ? <Text style={styles.text}>{run.task.details}</Text> : null}
           {run.reason ? <Text style={styles.text}>Reason: {run.reason}</Text> : null}
+          {notice ? <Text style={styles.text}>{notice}</Text> : null}
           {canViewFiles && (
             <>
               <ErrorText message={photoError} />
@@ -272,7 +291,6 @@ export default function TaskDetail() {
                     {step.proofs.includes("LOCATION") && <Text style={styles.text}>Your location is checked when you submit. Be at the right place.</Text>}
                   </View>
                 ))}
-              {notice ? <Text style={styles.text}>{notice}</Text> : null}
               <Button
                 title="Submit"
                 onPress={submitWithProof}
@@ -281,7 +299,8 @@ export default function TaskDetail() {
               {showFailure ? (
                 <>
                   <Field label="Why can't you do this task?" value={reason} onChangeText={setReason} maxLength={500} editable={!busy} multiline />
-                  <Button title="Send reason" onPress={() => act("fail")} disabled={busy || !reason.trim()} />
+                  <Button title="Send reason" onPress={() => raise("problem")} disabled={busy || !reason.trim()} />
+                  {run.reason ? <Button title="Dispute the rejection with this text" onPress={() => raise("dispute")} disabled={busy || !reason.trim()} /> : null}
                   <Button title="Cancel" onPress={() => setShowFailure(false)} disabled={busy} />
                 </>
               ) : <Button title="Can't do this" onPress={() => setShowFailure(true)} disabled={busy} />}

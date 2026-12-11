@@ -10,6 +10,8 @@ import { deleteOldFiles } from "./retention";
 import { assignWaitingRuns } from "./assign";
 import { reassignIgnored } from "./reassign";
 import { runSpotChecks } from "@/server/automation/spot-check";
+import { awardBadges } from "./badges";
+import { announceEmployeeOfWeek } from "./employee-of-week";
 
 export interface Job {
   name: string;
@@ -29,6 +31,8 @@ const scheduledJobs: Job[] = [
   { name: "assign-waiting", run: assignWaitingRuns },
   { name: "reassign-ignored", run: reassignIgnored },
   { name: "spot-check", run: (now) => runSpotChecks(now) },
+  { name: "badges", run: awardBadges },
+  { name: "employee-of-week", run: announceEmployeeOfWeek },
   // Last, so everything created above goes out in the same minute.
   { name: "deliver-notifications", run: (now) => deliverNotifications(now) },
   { name: "push-receipts", run: (now) => checkPushReceipts(now) },

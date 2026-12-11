@@ -103,6 +103,11 @@ model User {
   requestedLeave     Leave[]         @relation("LeaveRequester")
   decidedLeave       Leave[]         @relation("LeaveApprover")
   notifications      Notification[]
+  badges             Badge[]
+  kudosReceived      PointEntry[]   @relation("KudosReceived")
+  kudosGiven         PointEntry[]   @relation("KudosGiven")
+  redemptions        Redemption[]   @relation("Redeemer")
+  decidedRedemptions Redemption[]   @relation("RedemptionDecider")
 }
 
 model Device {
@@ -502,4 +507,77 @@ model TransferItem {
   received   Int?
 
   @@unique([transferId, code])
+}
+
+enum BadgeKind {
+  STREAK_7
+  STREAK_30
+  ONTIME_100
+}
+
+enum RedemptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Badge {
+  id       String    @id @default(uuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id])
+  kind     BadgeKind
+  earnedAt DateTime  @default(now())
+
+  @@unique([userId, kind])
+}
+
+model Challenge {
+  id            String @id @default(uuid())
+  name          String
+  startDate     String
+  endDate       String
+  targetPercent Int
+}
+
+enum PointSource {
+  KUDOS
+}
+
+/** Kudos only. Task points are calculated from task runs, never stored. */
+model PointEntry {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation("KudosReceived", fields: [userId], references: [id])
+  source    PointSource @default(KUDOS)
+  points    Int
+  message   String
+  byId      String
+  by        User     @relation("KudosGiven", fields: [byId], references: [id])
+  at        DateTime @default(now())
+
+  @@index([byId, at])
+  @@index([userId])
+}
+
+model Reward {
+  id          String       @id @default(uuid())
+  name        String
+  cost        Int
+  active      Boolean      @default(true)
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id            String           @id @default(uuid())
+  userId        String
+  user          User             @relation("Redeemer", fields: [userId], references: [id])
+  rewardId      String
+  reward        Reward           @relation(fields: [rewardId], references: [id])
+  cost          Int
+  status        RedemptionStatus @default(PENDING)
+  decidedById   String?
+  decidedBy     User?            @relation("RedemptionDecider", fields: [decidedById], references: [id])
+  createdAt     DateTime         @default(now())
+
+  @@index([userId, status])
 }
