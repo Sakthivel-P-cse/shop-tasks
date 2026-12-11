@@ -48,7 +48,8 @@ export async function escalateTickets(now: Date): Promise<void> {
     });
     if (!count || !next) continue;
     await notify(next, {
-      kind: "TICKET_ESCALATED",
+      // A different kind keeps HR complaints out of the managers' Telegram group.
+      kind: t.category === "HR" ? "HR_TICKET_ESCALATED" : "TICKET_ESCALATED",
       title: "Ticket waiting too long",
       body: t.description.slice(0, 120),
       dedupeKey: `ticket-escalated:${t.id}:${level}:${t.dueAt.toISOString()}`,
