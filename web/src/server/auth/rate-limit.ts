@@ -21,10 +21,11 @@ export function limitLogins(req: Request, now = Date.now()): void {
 }
 
 // Per signed-in person, never per address: a whole shop shares one. The burst covers opening the app or
-// sending a queue saved offline; the refill rate is far above what anyone does by hand.
+// sending a queue saved offline. Reads are generous because the Deliveries page asks for every active
+// delivery's position every 30 seconds.
 // Scheduled jobs that assign tasks in bulk do not come through here.
 const LIMITS = {
-  read: { burst: 120, perSecond: 2 },
+  read: { burst: 300, perSecond: 8 },
   write: { burst: 60, perSecond: 1 },
   /** Exports and imports, which are slow for the whole server. */
   bulk: { burst: 5, perSecond: 1 / 12 },

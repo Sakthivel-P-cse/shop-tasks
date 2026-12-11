@@ -54,3 +54,12 @@ it("does nothing when no bot is set up", async () => {
   await sendTelegramAlerts(now, null);
   expect(await db.notification.count({ where: { telegramAt: null } })).toBe(1);
 });
+
+it("puts a rush of alerts into a few messages that Telegram will accept", async () => {
+  for (let i = 0; i < 200; i++) await note(org.managerA.user.id, "OVERDUE", `Task ${i} (Ravi) was not done in time.`);
+  const box = outbox();
+  await sendTelegramAlerts(now, box.send);
+  expect(box.sent.length).toBeLessThanOrEqual(4);
+  expect(box.sent.every((m) => m.length <= 4096)).toBe(true);
+  expect(box.sent.join("\n")).toContain("Task 199 ");
+});

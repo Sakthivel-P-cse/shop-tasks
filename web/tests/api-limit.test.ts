@@ -49,7 +49,7 @@ it("answers 429 with the seconds to wait", async () => {
   const token = await tokenFor(org.staffA.user, org.staffA.password);
   const call = () => me(request("GET", "/api/v1/me", { token }));
   let last = await call();
-  for (let i = 0; i < 200 && last.status !== 429; i++) last = await call();
+  for (let i = 0; i < 500 && last.status !== 429; i++) last = await call();
   expect(last.status).toBe(429);
   expect(Number(last.headers.get("retry-after"))).toBeGreaterThan(0);
 });
@@ -64,4 +64,8 @@ it("the app waits and tries once more when told to wait a moment", async () => {
     refresh: async () => false, onSignedOut: () => {},
   });
   expect(await client.request("/x")).toEqual({ ok: true });
+});
+
+it("a manager watching 200 deliveries, refreshed every 30 seconds, is never blocked", () => {
+  for (let refresh = 0; refresh < 20; refresh++) times(201, "watcher", read, refresh * 30_000);
 });

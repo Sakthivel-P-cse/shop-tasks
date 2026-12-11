@@ -15,6 +15,8 @@ One commit per step, test first. Flags never block a submission; they ask a mana
 | 9 | Shift swap requests | new table, phone and web |
 | 10 | Tamil interface | phone app |
 
+Done: steps 1 to 7, plus per-person rate limiting and "Report a problem". Not built yet: 8, 9 and 10.
+
 Needs something from the owner, so not built: Play Integrity (Google Cloud project), Google Sheets sync (Google credentials), Tally connector (which billing product).
 
 ## Thresholds (step 1)

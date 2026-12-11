@@ -4,6 +4,8 @@ import { env } from "@/lib/env";
 /** Problems a manager should hear about straight away. Reminders and praise stay on the person's own phone. */
 const ALERTS = ["OVERDUE", "CASH_MISMATCH", "TRANSFER_MISMATCH", "NO_ASSIGNEE", "NOT_ACCEPTED", "TICKET_ESCALATED"];
 const FRESH_MS = 24 * 60 * 60 * 1000;
+/** Telegram refuses a longer message. It also limits how often a group can be posted to, so alerts are grouped. */
+const MAX_LENGTH = 4096;
 
 export type TelegramSend = (text: string) => Promise<void>;
 
@@ -30,7 +32,7 @@ export async function sendTelegramAlerts(now: Date, send: TelegramSend | null = 
     where: { telegramAt: null, kind: { in: ALERTS }, createdAt: { gt: new Date(now.getTime() - FRESH_MS) } },
     select: { id: true, kind: true, title: true, body: true, runId: true },
     orderBy: { createdAt: "asc" },
-    take: 200,
+    take: 1000,
   });
   // Each manager has their own copy of an alert; the group needs it once.
   const alerts = new Map<string, { text: string; ids: string[] }>();
@@ -40,7 +42,16 @@ export async function sendTelegramAlerts(now: Date, send: TelegramSend | null = 
     alert.ids.push(n.id);
     alerts.set(key, alert);
   }
-  for (const { text, ids } of alerts.values()) {
+  const messages: { text: string; ids: string[] }[] = [];
+  for (const alert of alerts.values()) {
+    const text = alert.text.slice(0, MAX_LENGTH);
+    const last = messages.at(-1);
+    if (last && last.text.length + 2 + text.length <= MAX_LENGTH) {
+      last.text += `\n\n${text}`;
+      last.ids.push(...alert.ids);
+    } else messages.push({ text, ids: [...alert.ids] });
+  }
+  for (const { text, ids } of messages) {
     // Claim before sending, so two schedulers cannot both send it.
     const { count } = await db.notification.updateMany({ where: { id: { in: ids }, telegramAt: null }, data: { telegramAt: now } });
     if (!count) continue;
