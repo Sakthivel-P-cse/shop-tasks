@@ -377,3 +377,14 @@ model TicketComment {
 
   @@index([ticketId])
 }
+
+model ApiKey {
+  id         String    @id @default(uuid())
+  name       String
+  prefix     String    @unique
+  hash       String
+  scopes     String[]
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+}

@@ -8,6 +8,7 @@ export async function resetDb(): Promise<void> {
   await db.$executeRawUnsafe(
     'TRUNCATE "AuditLog", "Session", "Device", "User", "Site", "TaskType", "Task", "TaskRun", "Leave", "Notification", "ProofNonce", "Submission", "Proof", "ProofAttempt", "Shift", "TicketRoute", "Ticket", "TicketComment" CASCADE',
   );
+  await db.$executeRawUnsafe('TRUNCATE "ApiKey" CASCADE');
 }
 
 let phoneCounter = 0;
