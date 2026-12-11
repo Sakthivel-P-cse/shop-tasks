@@ -161,8 +161,19 @@ async function tellAboutMismatch(tx: Tx, id: string, fromSiteId: string, toSiteI
   });
 }
 
-/** A stock receive task is finished only by counting, so it cannot be failed or sent back. */
-export async function refuseIfReceiveRun(runId: string): Promise<void> {
-  const transfer = await db.transfer.findUnique({ where: { receiveRunId: runId }, select: { id: true } });
-  if (transfer) throw new AppError("CONFLICT", "Count this stock on the transfers screen");
+/**
+ * A transfer moves only when its dispatch is submitted and its receive task is counted,
+ * so neither run can be failed, excused or sent back before then.
+ */
+// ponytail: transfers cannot be cancelled; add that if a dispatch can truly never happen.
+export async function refuseIfTransferNeedsRun(runId: string): Promise<void> {
+  const transfer = await db.transfer.findFirst({
+    where: { OR: [{ receiveRunId: runId }, { dispatchRunId: runId, status: "PENDING" }] },
+    select: { receiveRunId: true },
+  });
+  if (!transfer) return;
+  throw new AppError(
+    "CONFLICT",
+    transfer.receiveRunId === runId ? "Count this stock on the transfers screen" : "The stock transfer is waiting for this dispatch",
+  );
 }

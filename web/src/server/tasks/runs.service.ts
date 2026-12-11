@@ -1,4 +1,4 @@
-import { refuseIfReceiveRun } from "@/server/transfers/service";
+import { refuseIfTransferNeedsRun } from "@/server/transfers/service";
 import { REMINDER_LEAD_MIN, runReasonSchema, type PublicRun } from "@shop/shared";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -120,7 +120,7 @@ async function completeRun(
 ): Promise<PublicRun> {
   const { siteId } = actor;
   if (!siteId) throw notFound();
-  if (result.status === "FAILED") await refuseIfReceiveRun(runId);
+  if (result.status === "FAILED") await refuseIfTransferNeedsRun(runId);
   return db.$transaction(async (tx) => {
     const where = { id: runId, siteId, assigneeId: actor.id };
     const run = await tx.taskRun.findFirst({ where, select: { status: true, steps: true } });

@@ -1,3 +1,5 @@
+import { excuseRun } from "@/server/tasks/review.service";
+import { failRun } from "@/server/tasks/runs.service";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { reassignIgnored } from "@/server/jobs/reassign";
@@ -99,4 +101,11 @@ it("a receive task is not passed around while someone is counting", async () => 
   await db.taskRun.update({ where, data: { assigneeId: org.staffB.user.id, assignedAt: now } });
   await reassignIgnored(new Date(now.getTime() + 60 * 60_000));
   expect((await db.taskRun.findUniqueOrThrow({ where })).assigneeId).toBe(org.staffB.user.id);
+});
+
+it("a pending dispatch cannot be failed or excused, which would strand the transfer", async () => {
+  const transfer = await createTransfer(godownStaff(), { toSiteId: org.siteB.id, items: items() }, now);
+  await expect(failRun(godownStaff(), transfer.dispatchRunId!, "No van")).rejects.toMatchObject({ code: "CONFLICT" });
+  await expect(excuseRun(actor(org.admin.user), transfer.dispatchRunId!, "No van", now)).rejects.toMatchObject({ code: "CONFLICT" });
+  expect((await db.taskRun.findUniqueOrThrow({ where: { id: transfer.dispatchRunId! } })).status).toBe("PENDING");
 });

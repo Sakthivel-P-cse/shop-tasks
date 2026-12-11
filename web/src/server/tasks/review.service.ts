@@ -1,4 +1,4 @@
-import { refuseIfReceiveRun } from "@/server/transfers/service";
+import { refuseIfTransferNeedsRun } from "@/server/transfers/service";
 import { runReasonSchema } from "@shop/shared";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -27,8 +27,8 @@ async function reviewRun(
     throw new AppError("VALIDATION", "Enter a reason up to 500 characters");
   }
 
-  // Sending back or excusing a stock count would leave the transfer impossible to receive.
-  if (status !== "APPROVED") await refuseIfReceiveRun(runId);
+  // Sending back or excusing a transfer task could leave the transfer stuck.
+  if (status !== "APPROVED") await refuseIfTransferNeedsRun(runId);
 
   return db.$transaction(async (tx) => {
     const run = await tx.taskRun.findUnique({ where: { id: runId }, select: publicRunSelect });
