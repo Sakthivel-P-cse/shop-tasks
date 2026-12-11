@@ -28,6 +28,7 @@ export function listUsersForApi() {
       name: true,
       role: true,
       active: true,
+      billingUserId: true,
       site: { select: { name: true } },
     },
   });

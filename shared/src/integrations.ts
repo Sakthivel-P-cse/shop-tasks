@@ -29,3 +29,9 @@ export const webhookCreateSchema = z.object({
   events: z.array(webhookEventSchema).min(1, "Choose at least one event"),
 });
 export type WebhookCreate = z.input<typeof webhookCreateSchema>;
+
+export const billingMapSchema = z.object({
+  billingUserId: z.string().trim().min(1, "Enter the billing ID").max(64),
+  userId: z.uuid(),
+});
+export type BillingMap = z.input<typeof billingMapSchema>;

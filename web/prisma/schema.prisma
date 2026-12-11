@@ -57,6 +57,7 @@ model Site {
   runs    TaskRun[]
   shifts  Shift[]
   tickets Ticket[]
+  bills   BillRecord[]
 }
 
 model User {
@@ -91,6 +92,9 @@ model User {
   requestedLeave     Leave[]         @relation("LeaveRequester")
   decidedLeave       Leave[]         @relation("LeaveApprover")
   notifications      Notification[]
+  billingUserId      String?         @unique
+  bills              BillRecord[]    @relation("BillUser")
+  billsReviewed      BillRecord[]    @relation("BillReviewer")
 }
 
 model Device {
@@ -413,4 +417,32 @@ model WebhookDelivery {
 
   @@unique([webhookId, eventId])
   @@index([nextAt])
+}
+
+enum BillType {
+  SALE
+  CANCELLED
+  REFUND
+}
+
+/** A bill copied from the billing system. We never write back to it. Money is in paise. */
+model BillRecord {
+  id            String    @id @default(uuid())
+  externalId    String    @unique
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id])
+  billingUserId String
+  userId        String?
+  user          User?     @relation("BillUser", fields: [userId], references: [id])
+  amountPaise   Int
+  discountPaise Int
+  type          BillType
+  billedAt      DateTime
+  flags         String[]
+  reviewedById  String?
+  reviewedBy    User?     @relation("BillReviewer", fields: [reviewedById], references: [id])
+  createdAt     DateTime  @default(now())
+
+  @@index([billingUserId, userId])
+  @@index([billedAt])
 }
