@@ -39,7 +39,7 @@ export async function refreshSession(): Promise<boolean> {
   const res = await fetch(`${BASE}/auth/refresh`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
+    body: JSON.stringify({ refreshToken, deviceId: await deviceId() }),
   });
   if (res.status === 401) {
     await clearTokens();

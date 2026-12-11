@@ -6,6 +6,8 @@ export { storage } from "./s3";
 export interface Storage {
   uploadUrl(key: string, contentType: string, bytes: number): Promise<string>;
   downloadUrl(key: string): Promise<string>;
+  /** Reads a stored file. Throws if it is missing or larger than `maxBytes`. */
+  read(key: string, maxBytes: number): Promise<Buffer>;
   delete(key: string): Promise<void>;
 }
 

@@ -55,6 +55,7 @@ model Site {
   users   User[]
   tasks   Task[]
   runs    TaskRun[]
+  shifts  Shift[]
 }
 
 model User {
@@ -77,6 +78,8 @@ model User {
   createdAt          DateTime       @default(now())
   device             Device?
   sessions           Session[]
+  shifts             Shift[]
+  forcedShifts       Shift[]        @relation("ShiftForcedBy")
   createdTasks       Task[]         @relation("TaskCreator")
   assignedTasks      Task[]         @relation("TaskAssignee")
   assignedRuns       TaskRun[]      @relation("RunAssignee")
@@ -173,6 +176,9 @@ model TaskRun {
   reason        String?
   escalatedAt   DateTime?
   notifications Notification[]
+  submissions   Submission[]
+  proofs        Proof[]
+  attempts      ProofAttempt[]
 
   @@unique([taskId, date])
   @@index([date, siteId])
@@ -208,4 +214,83 @@ model Notification {
   readAt    DateTime?
 
   @@index([userId, createdAt])
+}
+
+model ProofNonce {
+  id        String    @id @default(uuid())
+  hash      String    @unique
+  userId    String
+  purpose   String
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([expiresAt])
+}
+
+/**
+ * One send from the phone. Its id comes from the phone, so a repeated send is recognised.
+ */
+model Submission {
+  id        String   @id
+  runId     String
+  run       TaskRun  @relation(fields: [runId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+  proofs    Proof[]
+
+  @@index([runId])
+}
+
+model Proof {
+  id           String     @id @default(uuid())
+  runId        String
+  run          TaskRun    @relation(fields: [runId], references: [id])
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  step         Int
+  kind         String
+  photoKey     String?
+  photoHash    String?    @unique
+  lat          Float?
+  lng          Float?
+  accuracyM    Float?
+  number       Float?
+  scanned      String?
+  results      Json
+  createdAt    DateTime   @default(now())
+
+  @@index([runId])
+  @@index([createdAt])
+}
+
+model ProofAttempt {
+  id        String   @id @default(uuid())
+  runId     String
+  run       TaskRun  @relation(fields: [runId], references: [id])
+  userId    String
+  reason    String
+  lat       Float?
+  lng       Float?
+  accuracyM Float?
+  at        DateTime @default(now())
+
+  @@index([runId])
+}
+
+model Shift {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  siteId     String
+  site       Site      @relation(fields: [siteId], references: [id])
+  date       String
+  checkInAt  DateTime
+  checkOutAt DateTime?
+  forcedById String?
+  forcedBy   User?     @relation("ShiftForcedBy", fields: [forcedById], references: [id])
+  reason     String?
+  incomplete Boolean   @default(false)
+
+  @@unique([userId, date])
+  @@index([siteId, date])
 }

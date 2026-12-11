@@ -14,7 +14,10 @@ export const loginSchema = z.object({
   totp: z.string().max(10).optional(),
 });
 
-export const refreshSchema = z.object({ refreshToken: z.string().min(1).max(200).optional() });
+export const refreshSchema = z.object({
+  refreshToken: z.string().min(1).max(200).optional(),
+  deviceId: z.string().min(1).max(100).optional(),
+});
 
 export const changePasswordSchema = z
   .object({ currentPassword: z.string().min(1).max(200), newPassword: passwordSchema })

@@ -10,6 +10,8 @@ import { checkTotp } from "./totp";
 
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const REUSE_GRACE_MS = 10_000;
+// A refresh answer can be lost on a bad network. Within a day, the token it replaced is accepted once more.
+const LOST_REPLY_MS = 24 * 60 * 60 * 1000;
 const MAX_FAILURES = 5;
 const LOCK_MS = 15 * 60 * 1000;
 
@@ -124,27 +126,41 @@ export async function login(input: LoginInput, now: Date): Promise<Tokens> {
   return { accessToken: await signAccess({ userId: user.id, sessionId }, now), refreshToken, sessionId };
 }
 
-export async function refresh(token: string, now: Date): Promise<Tokens> {
+export async function refresh(token: string, now: Date, deviceId?: string): Promise<Tokens> {
   const sessionId = token.split(".")[0];
   const session = await sessionsRepo.findWithUser(sessionId);
   if (!session || session.revokedAt || session.expiresAt <= now || !session.user.active) throw signedOut();
 
+  // A phone's token is useless from any other device.
+  if (session.client === "MOBILE" && session.deviceId !== deviceId) {
+    await sessionsRepo.revoke(sessionId);
+    await audit({ actorId: session.userId, action: "REFRESH_DEVICE_MISMATCH", target: sessionId });
+    throw signedOut();
+  }
+
   const accessToken = await signAccess({ userId: session.userId, sessionId }, now);
   const hash = hashToken(token);
 
-  if (hash === session.refreshHash) {
+  const rotateFrom = async (current: string): Promise<Tokens> => {
     const next = newRefreshToken(sessionId);
-    const won = await sessionsRepo.rotate(
-      sessionId, hash, hashToken(next), now, new Date(now.getTime() + REFRESH_TTL_MS),
-    );
+    const won = await sessionsRepo.rotate(sessionId, current, hashToken(next), now, new Date(now.getTime() + REFRESH_TTL_MS));
     return { accessToken, refreshToken: won ? next : null, sessionId };
-  }
+  };
+
+  if (hash === session.refreshHash) return rotateFrom(hash);
 
   const justReplaced =
     hash === session.prevRefreshHash &&
     session.rotatedAt !== null &&
     now.getTime() - session.rotatedAt.getTime() <= REUSE_GRACE_MS;
   if (justReplaced) return { accessToken, refreshToken: null, sessionId };
+
+  // The newest token was never used, so the answer that carried it was probably lost: hand out another.
+  const lostReply =
+    hash === session.prevRefreshHash &&
+    session.rotatedAt !== null &&
+    now.getTime() - session.rotatedAt.getTime() <= LOST_REPLY_MS;
+  if (lostReply) return rotateFrom(session.refreshHash);
 
   // An old token came back: assume it was stolen and end everything.
   await sessionsRepo.revokeForUser(session.userId);

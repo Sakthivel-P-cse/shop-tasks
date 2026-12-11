@@ -1,7 +1,9 @@
-import { route } from "@/lib/http";
+import { submitProofSchema } from "@shop/shared";
+import { parseBody, route } from "@/lib/http";
 import { requireUser } from "@/server/auth/guard";
-import { submitRun } from "@/server/tasks/runs.service";
+import { submitProof } from "@/server/proof/submit";
 
-export const POST = route<{ id: string }>(async (req, { id }) =>
-  Response.json(await submitRun(await requireUser(req), id, new Date())),
-);
+export const POST = route<{ id: string }>(async (req, { id }) => {
+  const user = await requireUser(req);
+  return Response.json(await submitProof(user, id, await parseBody(req, submitProofSchema), new Date()));
+});
