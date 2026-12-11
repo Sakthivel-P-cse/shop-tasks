@@ -143,10 +143,10 @@ export default function UsersPage() {
           </thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id} className="border-t border-slate-100">
+              <tr key={u.id} className="border-t border-line">
                 <td className="py-2">
                   {u.name}
-                  {u.jobTitle && <span className="text-slate-500"> · {u.jobTitle}</span>}
+                  {u.jobTitle && <span className="text-muted"> · {u.jobTitle}</span>}
                 </td>
                 <td>
                   <a href={`tel:${u.phone}`}>{u.phone}</a>

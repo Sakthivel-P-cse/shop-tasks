@@ -80,10 +80,10 @@ export default function LeavePage() {
       )}
       <section className="card space-y-3" aria-labelledby="leave-requests">
         <h2 id="leave-requests" className="font-semibold">Leave requests</h2>
-        <p className="text-sm">After approving leave, use the <Link href="/board" className="text-blue-700 underline">task board</Link> to reassign open runs.</p>
+        <p className="text-sm">After approving leave, use the <Link href="/board" className="text-action underline">task board</Link> to reassign open runs.</p>
         {!requests && !error && <p role="status">Loading leave requests…</p>}
         {requests?.length === 0 && <p className="text-sm">No leave requests.</p>}
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line">
           {requests?.map((item) => (
             <li className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm" key={item.id}>
               <div>

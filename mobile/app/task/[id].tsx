@@ -9,7 +9,7 @@ import { waitForCapture } from "../../lib/capture";
 import { readLocation } from "../../lib/location";
 import { keepPhoto, queue, uploadPhoto } from "../../lib/offline";
 import { canQueue } from "../../lib/queue";
-import { Button, ErrorText, Field, messageOf, styles } from "../../lib/ui";
+import { Button, colors, ErrorText, Field, messageOf, StatusBadge, styles, TimePlate } from "../../lib/ui";
 
 type RunFiles = { referencePhotoUrl: string | null; voiceNoteUrl: string | null };
 
@@ -219,8 +219,17 @@ export default function TaskDetail() {
       {!run && (error ? <Button title="Try again" onPress={load} /> : <Text style={styles.text}>Loading…</Text>)}
       {run && (
         <>
-          <Text style={styles.text}>{run.site.name} · {run.date} · {run.status.replaceAll("_", " ").toLowerCase()}</Text>
-          {run.task.details ? <Text style={styles.text}>{run.task.details}</Text> : null}
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <TimePlate run={run} />
+              <View style={styles.grow}>
+                <Text style={styles.cardTitle}>{run.task.title}</Text>
+                <Text style={styles.muted}>{run.site.name} · {run.date}</Text>
+                <StatusBadge status={run.status} />
+              </View>
+            </View>
+            {run.task.details ? <Text style={styles.text}>{run.task.details}</Text> : null}
+          </View>
           {run.reason ? <Text style={styles.text}>Reason: {run.reason}</Text> : null}
           {notice ? <Text style={styles.text}>{notice}</Text> : null}
           {canViewFiles && (
@@ -235,10 +244,12 @@ export default function TaskDetail() {
                   onError={() => setPhotoError("Could not load the reference photo.")}
                 />
               )}
-              {photoError ? <Button title="Reload photo" onPress={loadPhoto} /> : null}
+              {photoError ? <Button variant="secondary" title="Reload photo" onPress={loadPhoto} /> : null}
               <ErrorText message={playError || (playback.error ? "Could not play the voice note. Try again." : "")} />
               {run.task.hasVoiceNote && (
                 <Button
+                  variant="secondary"
+                  icon={playback.playing ? "stop" : "volume-high"}
                   title={playback.playing ? "Stop voice note" : "Play voice note"}
                   onPress={play}
                   disabled={playingRequest}
@@ -254,10 +265,14 @@ export default function TaskDetail() {
             <Button title="Accept task" onPress={() => act("accept")} disabled={busy} />
           )}
           {run.steps.map((step, index) => (
-            <View key={`${index}-${step.name}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Text style={[styles.text, { flex: 1 }]}>{step.name} · {step.proofs.join(", ")}</Text>
+            <View key={`${index}-${step.name}`} style={[styles.card, styles.row]}>
+              <View style={styles.grow}>
+                <Text style={styles.label}>{index + 1}. {step.name}</Text>
+                <Text style={styles.muted}>Proof: {step.proofs.join(", ").toLowerCase()}</Text>
+              </View>
               {mine && active && checkOnly && (
                 <Switch
+                  trackColor={{ true: colors.action }}
                   accessibilityLabel={`Complete ${step.name}`}
                   value={checked.includes(index)}
                   disabled={busy}
@@ -277,11 +292,13 @@ export default function TaskDetail() {
                     {step.proofs.includes("PHOTO") && (
                       <>
                         {photos[index] ? <Image alt="Your photo" source={{ uri: photos[index] }} style={{ width: "100%", height: 200 }} resizeMode="contain" /> : null}
-                        <Button title={photos[index] ? "Retake photo" : `Take photo: ${step.name}`} onPress={() => capture("photo", index)} disabled={busy} />
+                        <Button variant="secondary" icon="camera" title={photos[index] ? "Retake photo" : `Take photo: ${step.name}`} onPress={() => capture("photo", index)} disabled={busy} />
                       </>
                     )}
                     {step.proofs.includes("QR") && (
                       <Button
+                        variant="secondary"
+                        icon="qr-code"
                         title={codes[index] ? "Code scanned. Scan again" : `${step.scan === "ANY" ? "Scan barcode" : "Scan shop code"}: ${step.name}`}
                         onPress={() => capture(step.scan === "ANY" ? "barcode" : "code", index)}
                         disabled={busy}
@@ -295,6 +312,7 @@ export default function TaskDetail() {
                 ))}
               <Button
                 title="Submit"
+                icon="checkmark"
                 onPress={submitWithProof}
                 disabled={busy || (checkOnly && checked.length !== run.steps.length)}
               />
@@ -302,10 +320,10 @@ export default function TaskDetail() {
                 <>
                   <Field label="Why can't you do this task?" value={reason} onChangeText={setReason} maxLength={500} editable={!busy} multiline />
                   <Button title="Send reason" onPress={() => raise("problem")} disabled={busy || !reason.trim()} />
-                  {run.reason ? <Button title="Dispute the rejection with this text" onPress={() => raise("dispute")} disabled={busy || !reason.trim()} /> : null}
-                  <Button title="Cancel" onPress={() => setShowFailure(false)} disabled={busy} />
+                  {run.reason ? <Button variant="secondary" title="Dispute the rejection with this text" onPress={() => raise("dispute")} disabled={busy || !reason.trim()} /> : null}
+                  <Button variant="quiet" title="Cancel" onPress={() => setShowFailure(false)} disabled={busy} />
                 </>
-              ) : <Button title="Can't do this" onPress={() => setShowFailure(true)} disabled={busy} />}
+              ) : <Button variant="quiet" title="Can't do this" onPress={() => setShowFailure(true)} disabled={busy} />}
             </>
           )}
         </>

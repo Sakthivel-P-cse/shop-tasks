@@ -1,10 +1,10 @@
 import { ApiError } from "@shop/shared";
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { api } from "../lib/auth";
 import { readLocation } from "../lib/location";
-import { Button, ErrorText, messageOf, styles } from "../lib/ui";
+import { Button, ErrorText, messageOf, StatusBadge, styles } from "../lib/ui";
 
 export default function CheckIn() {
   const [message, setMessage] = useState("");
@@ -46,10 +46,12 @@ export default function CheckIn() {
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ title: "Check in" }} />
-      <Text style={styles.text}>Check in when you reach the shop. Your location is checked once, only now.</Text>
-      <Button title="Check in" onPress={checkIn} disabled={busy} />
-      <Button title="End my day" onPress={endDay} disabled={busy} />
-      {message ? <Text style={styles.title}>{message}</Text> : null}
+      <View style={styles.card}>
+        <Text style={styles.text}>Check in when you reach the shop. Your location is checked once, only now.</Text>
+        <Button title="Check in" icon="location" onPress={checkIn} disabled={busy} />
+        <Button title="End my day" icon="moon" variant="secondary" onPress={endDay} disabled={busy} />
+      </View>
+      {message ? <StatusBadge status="APPROVED" label={message} /> : null}
       <ErrorText message={error} />
       {blockers.map((title) => (
         <Text key={title} style={styles.text}>• {title}</Text>

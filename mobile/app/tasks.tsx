@@ -1,17 +1,11 @@
-import type { Me, PublicRun } from "@shop/shared";
+import { summarizeDay, type Me, type PublicRun } from "@shop/shared";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { RefreshControl, ScrollView, Text } from "react-native";
 import { api } from "../lib/auth";
 import { syncReminders } from "../lib/notifications";
 import { queue } from "../lib/offline";
-import { Button, ErrorText, messageOf, styles } from "../lib/ui";
-
-const deadline = new Intl.DateTimeFormat("en-IN", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Kolkata",
-});
+import { Button, DayBoard, ErrorText, messageOf, styles, TaskCard } from "../lib/ui";
 
 export default function Tasks() {
   const [runs, setRuns] = useState<PublicRun[] | null>(null);
@@ -47,13 +41,15 @@ export default function Tasks() {
       <ErrorText message={error} />
       {error ? <Button title="Try again" onPress={load} disabled={loading} /> : null}
       {runs?.length === 0 && <Text style={styles.text}>No tasks today.</Text>}
-      {runs?.map((run) => (
-        <View key={run.id} style={styles.field}>
-          <Button title={run.task.title} onPress={() => router.push({ pathname: "/task/[id]", params: { id: run.id } })} />
-          <Text style={styles.text}>
-            {run.assigneeId ? run.status.replaceAll("_", " ").toLowerCase() : "Open"} · Due {deadline.format(new Date(run.dueAt))} IST
-          </Text>
-        </View>
+      {runs && runs.length > 0 && <DayBoard runs={runs} title="Today" />}
+      {summarizeDay(runs ?? []).stops.map((run) => (
+        <TaskCard
+          key={run.id}
+          run={run}
+          detail={run.site.name}
+          statusLabel={run.assigneeId ? undefined : "Open to claim"}
+          onPress={() => router.push({ pathname: "/task/[id]", params: { id: run.id } })}
+        />
       ))}
     </ScrollView>
   );

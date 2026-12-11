@@ -1,9 +1,11 @@
+import { AnekLatin_400Regular, AnekLatin_600SemiBold, AnekLatin_800ExtraBold, useFonts } from "@expo-google-fonts/anek-latin";
 import { router, Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { onSignedOut } from "../lib/auth";
 import { isLockOn, unlock } from "../lib/lock";
-import { Button, styles } from "../lib/ui";
+import { Button, colors, fonts, styles } from "../lib/ui";
 
 export default function Layout() {
   useEffect(() => onSignedOut(() => router.replace("/login")), []);
@@ -23,6 +25,10 @@ export default function Layout() {
     return () => sub.remove();
   }, []);
 
+  // A font that fails to load must not lock people out: carry on with the system font.
+  const [fontsLoaded, fontError] = useFonts({ AnekLatin_400Regular, AnekLatin_600SemiBold, AnekLatin_800ExtraBold });
+  if (!fontsLoaded && !fontError) return null;
+
   if (locked) {
     return (
       <View style={[styles.screen, { flex: 1, justifyContent: "center" }]}>
@@ -30,5 +36,18 @@ export default function Layout() {
       </View>
     );
   }
-  return <Stack screenOptions={{ title: "Shop Tasks" }} />;
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          title: "Shop Tasks",
+          headerStyle: { backgroundColor: colors.board },
+          headerTintColor: colors.white,
+          headerTitleStyle: { fontFamily: fonts.bold },
+          contentStyle: { backgroundColor: colors.ground },
+        }}
+      />
+    </>
+  );
 }

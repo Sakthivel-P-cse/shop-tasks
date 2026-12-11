@@ -3,7 +3,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
 import { api } from "../lib/auth";
-import { Button, ErrorText, messageOf, styles } from "../lib/ui";
+import { Button, DayBoard, ErrorText, messageOf, styles, TaskCard } from "../lib/ui";
 
 const OPEN = ["PENDING", "IN_PROGRESS", "OVERDUE"];
 
@@ -46,18 +46,20 @@ export default function Team() {
       <Stack.Screen options={{ title: "Team today" }} />
       <ErrorText message={error} />
       {notice ? <Text style={styles.text}>{notice}</Text> : null}
-      {runs && <Text style={styles.text}>{open.length} not done out of {runs.length}.</Text>}
+      {runs && <DayBoard runs={runs} title={`${open.length} not done out of ${runs.length}`} />}
       {open.map((run) => (
-        <View key={run.id} style={styles.field}>
-          <Text style={styles.label}>{run.task.title}</Text>
-          <Text style={styles.text}>{run.assignee?.name ?? "Nobody yet"} · {run.status.replaceAll("_", " ").toLowerCase()}</Text>
+        <TaskCard key={run.id} run={run} detail={run.assignee?.name ?? "Nobody yet"}>
           {run.assignee && (
-            <>
-              <Button title="Nudge" onPress={() => nudge(run)} />
-              <Button title={`Call ${run.assignee.name}`} onPress={() => Linking.openURL(`tel:${run.assignee!.phone}`).catch((e) => setError(messageOf(e)))} />
-            </>
+            <View style={styles.row}>
+              <View style={styles.grow}>
+                <Button title="Nudge" icon="notifications" variant="secondary" onPress={() => nudge(run)} />
+              </View>
+              <View style={styles.grow}>
+                <Button title={`Call ${run.assignee.name}`} icon="call" onPress={() => Linking.openURL(`tel:${run.assignee!.phone}`).catch((e) => setError(messageOf(e)))} />
+              </View>
+            </View>
           )}
-        </View>
+        </TaskCard>
       ))}
     </ScrollView>
   );

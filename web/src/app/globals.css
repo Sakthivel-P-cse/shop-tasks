@@ -1,23 +1,99 @@
 @import "tailwindcss";
 
+/* Depot board: deep green shell, marigold signage, white working surface. See DESIGN.md. */
+@theme {
+  --font-sans: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
+  --color-board: #0b3b2e;
+  --color-board-soft: #15503f;
+  --color-marigold: #ffc42e;
+  --color-action: #0d7451;
+  --color-action-deep: #095a3f;
+  --color-ink: #10211b;
+  --color-muted: #4b6258;
+  --color-ground: #eef3ee;
+  --color-line: #d5e0d8;
+}
+
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-ground text-ink antialiased;
+}
+
+::selection {
+  @apply bg-marigold text-ink;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-action);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  accent-color: var(--color-action);
+}
+
+/* Unlayered on purpose: every page's headings and tables take the same voice without editing each page. */
+main h1 {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+main h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+main table {
+  font-variant-numeric: tabular-nums;
+}
+main th {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+main tbody tr {
+  border-top: 1px solid var(--color-line);
+}
+main tbody tr:hover {
+  background: color-mix(in srgb, var(--color-marigold) 9%, transparent);
+}
+main td {
+  padding-block: 0.625rem;
 }
 
 @layer components {
   .input {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-blue-600;
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[0.9375rem] font-normal text-ink transition-colors hover:border-muted focus:border-action;
   }
   .btn {
-    @apply rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-5 py-2.5 text-[0.9375rem] font-semibold text-white shadow-sm transition hover:bg-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-light {
-    @apply rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-100;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-action hover:text-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .card {
-    @apply rounded-lg border border-slate-200 bg-white p-5;
+    @apply rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(16_33_27/0.05),0_10px_28px_-18px_rgb(16_33_27/0.25)];
   }
   .error {
-    @apply rounded-md bg-red-50 px-3 py-2 text-sm text-red-800;
+    @apply rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800;
+  }
+  .plate {
+    @apply flex w-20 shrink-0 flex-col items-center justify-center self-start rounded-xl px-1 py-2 text-center leading-none tabular-nums;
+  }
+}
+
+/* The route line draws itself once when a day loads. */
+@keyframes stop-in {
+  from {
+    transform: scale(0.2);
+  }
+}
+.stop {
+  animation: stop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stop {
+    animation: none;
   }
 }

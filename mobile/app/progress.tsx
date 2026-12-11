@@ -3,7 +3,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { api } from "../lib/auth";
-import { ErrorText, messageOf, styles } from "../lib/ui";
+import { colors, ErrorText, messageOf, styles } from "../lib/ui";
 
 const BAR_HEIGHT = 120;
 
@@ -42,7 +42,7 @@ export default function ProgressScreen() {
                 <Text style={styles.label}>{week.score === null ? "-" : Math.round(week.score)}</Text>
                 <View
                   accessibilityLabel={`Week of ${week.weekStart}: ${week.score ?? "no"} percent`}
-                  style={{ width: "100%", height: ((week.score ?? 0) / 100) * BAR_HEIGHT, backgroundColor: "#64748b", borderRadius: 4 }}
+                  style={{ width: "100%", height: ((week.score ?? 0) / 100) * BAR_HEIGHT, backgroundColor: colors.action, borderRadius: 4 }}
                 />
                 <Text style={styles.label}>{week.weekStart.slice(5)}</Text>
               </View>

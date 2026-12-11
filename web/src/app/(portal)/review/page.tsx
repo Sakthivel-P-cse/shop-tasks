@@ -41,7 +41,7 @@ function Attachments({ runId }: { runId: string }) {
       </button>
       <ErrorText message={error} />
       {files?.referencePhotoUrl && (
-        <a className="block text-blue-700 underline" href={files.referencePhotoUrl} target="_blank" rel="noreferrer">
+        <a className="block text-action underline" href={files.referencePhotoUrl} target="_blank" rel="noreferrer">
           Open reference photo (new tab)
         </a>
       )}
@@ -94,14 +94,14 @@ function ProofDetails({ runId }: { runId: string }) {
             <img src={p.photoUrl} alt={`Proof photo for step ${p.step + 1}`} className="mt-1 max-h-60 rounded border" />
           )}
           {p.lat !== null && p.lng !== null && (
-            <a className="ml-2 text-blue-700 underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${p.lat},${p.lng}`}>
+            <a className="ml-2 text-action underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${p.lat},${p.lng}`}>
               Map ({Math.round(p.accuracyM ?? 0)} m accuracy)
             </a>
           )}
           {p.number !== null && <span className="ml-2">Number: {p.number}</span>}
         </div>
       ))}
-      {data?.proofs.length === 0 && <p className="text-sm text-slate-600">No proof was needed for this task.</p>}
+      {data?.proofs.length === 0 && <p className="text-sm text-muted">No proof was needed for this task.</p>}
       {data && data.attempts.length > 0 && (
         <div className="text-sm text-red-800">
           Refused tries:
@@ -181,7 +181,7 @@ export default function ReviewPage() {
 
   return (
     <>
-      <p className="text-sm text-slate-600">A task marked failed scores 0 unless you excuse it. Excused tasks are left out of scores.</p>
+      <p className="text-sm text-muted">A task marked failed scores 0 unless you excuse it. Excused tasks are left out of scores.</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Review submissions</h1>
         <div className="flex gap-2">
@@ -212,7 +212,7 @@ export default function ReviewPage() {
             <h2 className="font-semibold">{run.task.title}</h2>
             <p>{run.assignee?.name ?? "Unassigned"} · {run.site.name} · {run.date}</p>
             {run.submittedAt && (
-              <p className="text-slate-600">Submitted <time dateTime={run.submittedAt}>
+              <p className="text-muted">Submitted <time dateTime={run.submittedAt}>
                 {clock.format(new Date(run.submittedAt))} IST
               </time></p>
             )}

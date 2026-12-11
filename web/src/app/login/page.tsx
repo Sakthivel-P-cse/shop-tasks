@@ -18,7 +18,7 @@ export default function LoginPage() {
     setError("");
     try {
       await post("/auth/login", { phone: v.phone, password: v.password, totp: v.totp || undefined, client: "WEB" });
-      router.push("/sites");
+      router.push("/board");
     } catch (err) {
       if (err instanceof ApiError && err.code === "TOTP_REQUIRED") setNeedsCode(true);
       setError(messageOf(err));
@@ -28,9 +28,23 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto mt-24 max-w-sm px-4">
-      <form onSubmit={submit} className="card space-y-4">
-        <h1 className="text-xl font-semibold">Shop Tasks</h1>
+    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+      <section className="flex flex-col justify-between gap-10 bg-board p-8 text-white sm:p-14">
+        <strong className="self-start rounded-md bg-marigold px-3 py-1 text-xl font-extrabold text-ink">Shop Tasks</strong>
+        <p className="max-w-md text-4xl leading-tight font-extrabold text-balance sm:text-6xl">
+          Every task, done on time, with proof.
+        </p>
+        <ol aria-hidden className="flex items-center">
+          {["bg-emerald-400", "bg-emerald-400", "bg-emerald-400", "bg-marigold", "bg-board-soft", "bg-board-soft"].map((tone, i) => (
+            <li key={i} className="relative flex h-8 flex-1 items-center justify-center before:absolute before:inset-x-0 before:h-1 before:bg-board-soft">
+              <span className={`stop relative size-5 rounded-full ring-4 ring-board ${tone}`} style={{ animationDelay: `${i * 90}ms` }} />
+            </li>
+          ))}
+        </ol>
+      </section>
+      <div className="flex items-center justify-center px-4 py-10">
+        <form onSubmit={submit} className="card w-full max-w-sm space-y-4 sm:p-7">
+          <h1>Log in</h1>
         <Field label="Phone number">
           <input name="phone" className="input" inputMode="tel" autoComplete="username" required />
         </Field>
@@ -46,7 +60,8 @@ export default function LoginPage() {
         <button className="btn w-full" disabled={busy}>
           Log in
         </button>
-      </form>
+        </form>
+      </div>
     </main>
   );
 }

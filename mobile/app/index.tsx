@@ -1,17 +1,18 @@
-import type { Me } from "@shop/shared";
-import { ApiError } from "@shop/shared";
+import type { Me, PublicRun } from "@shop/shared";
+import { ApiError, summarizeDay } from "@shop/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { api, signOut } from "../lib/auth";
 import { isLockOn, setLock } from "../lib/lock";
 import { cancelReminders, setUpNotifications } from "../lib/notifications";
-import { Button, ErrorText, messageOf, styles } from "../lib/ui";
+import { Button, DayBoard, ErrorText, messageOf, styles, TaskCard, Tile } from "../lib/ui";
 
 export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
   const [site, setSite] = useState("");
   const [error, setError] = useState("");
+  const [runs, setRuns] = useState<PublicRun[]>([]);
   const [lockOn, setLockOn] = useState(false);
   const [noAlerts, setNoAlerts] = useState(false);
   const [notifications, setNotifications] = useState<{ id: string; title: string; body: string }[]>([]);
@@ -28,6 +29,8 @@ export default function Home() {
       void isLockOn().then(setLockOn);
       void setUpNotifications().then((ok) => setNoAlerts(!ok)).catch(() => {});
       setSite(next.siteId ? (await api.request<{ name: string }>(`/sites/${next.siteId}`)).name : "All sites");
+      // The day summary is a bonus: if it fails, the menu below still works.
+      void api.request<PublicRun[]>("/runs").then(setRuns).catch(() => {});
       setNotifications((await api.request<typeof notifications>("/notifications")).slice(0, 5));
     } catch (e) {
       if (e instanceof ApiError && e.code === "UNAUTHENTICATED") router.replace("/login");
@@ -47,43 +50,63 @@ export default function Home() {
     router.replace("/login");
   }
 
+  // The earliest task still waiting on this person (late ones are the earliest).
+  const next = summarizeDay(runs).stops.find(
+    (run) => run.assigneeId === me?.id && ["OVERDUE", "IN_PROGRESS", "PENDING"].includes(run.status),
+  );
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <ErrorText message={error} />
       {error ? <Button title="Try again" onPress={load} /> : null}
       {me ? (
         <>
-          <Text style={styles.title}>{me.name}</Text>
-          <Text style={styles.text}>
-            {me.role.toLowerCase()} · {site}
-          </Text>
-          {me.role !== "ADMIN" && <Button title="Check in / end my day" onPress={() => router.push("/checkin")} />}
-          <Button title="Today's tasks" onPress={() => router.push("/tasks")} />
-          <Button title="Incoming stock" onPress={() => router.push("/transfers")} />
-          <Button title="Rankings" onPress={() => router.push("/rankings")} />
-          {me.role === "STAFF" && <Button title="My progress" onPress={() => router.push("/progress")} />}
-          {me.role === "STAFF" && <Button title="Rewards" onPress={() => router.push("/rewards")} />}
-          <Button title="Tickets" onPress={() => router.push("/tickets")} />
-          {me.role !== "ADMIN" && <Button title="Leave" onPress={() => router.push("/leave")} />}
-          {me.role !== "STAFF" && (
-            <>
-              <Button title="Team today" onPress={() => router.push("/team")} />
-              <Button title="New task" onPress={() => router.push("/new-task")} />
-              <Button title="Review submissions" onPress={() => router.push("/review")} />
-            </>
+          <View>
+            <Text style={styles.title}>{me.name}</Text>
+            <Text style={styles.muted}>
+              {me.role.charAt(0) + me.role.slice(1).toLowerCase()} · {site}
+            </Text>
+          </View>
+          {runs.length > 0 && <DayBoard runs={runs} title="Today" />}
+          {next && (
+            <TaskCard
+              run={next}
+              detail="Next up"
+              onPress={() => router.push({ pathname: "/task/[id]", params: { id: next.id } })}
+            />
           )}
+          {me.role !== "ADMIN" && <Button title="Check in / end my day" icon="location" onPress={() => router.push("/checkin")} />}
+          <View style={styles.grid}>
+            <Tile title="Today's tasks" icon="list" onPress={() => router.push("/tasks")} />
+            {me.role !== "STAFF" && (
+              <>
+                <Tile title="Team today" icon="people" onPress={() => router.push("/team")} />
+                <Tile title="New task" icon="add-circle" onPress={() => router.push("/new-task")} />
+                <Tile title="Review submissions" icon="eye" onPress={() => router.push("/review")} />
+              </>
+            )}
+            <Tile title="Incoming stock" icon="cube" onPress={() => router.push("/transfers")} />
+            <Tile title="Tickets" icon="chatbubbles" onPress={() => router.push("/tickets")} />
+            <Tile title="Rankings" icon="trophy" onPress={() => router.push("/rankings")} />
+            {me.role === "STAFF" && <Tile title="My progress" icon="trending-up" onPress={() => router.push("/progress")} />}
+            {me.role === "STAFF" && <Tile title="Rewards" icon="gift" onPress={() => router.push("/rewards")} />}
+            {me.role !== "ADMIN" && <Tile title="Leave" icon="calendar" onPress={() => router.push("/leave")} />}
+          </View>
+          {noAlerts && <Text style={styles.error}>Notifications are off, so reminders will not ring. Turn them on in your phone settings.</Text>}
           {notifications.length > 0 && <Text style={styles.title} accessibilityRole="header">Recent notifications</Text>}
           {notifications.map((notification) => (
-            <Text style={styles.text} key={notification.id}>
-              <Text style={styles.label}>{notification.title}</Text>{"\n"}{notification.body}
-            </Text>
+            <View style={styles.card} key={notification.id}>
+              <Text style={styles.label}>{notification.title}</Text>
+              <Text style={styles.muted}>{notification.body}</Text>
+            </View>
           ))}
-          {noAlerts && <Text style={styles.text}>Notifications are off, so reminders will not ring. Turn them on in your phone settings.</Text>}
           <Button
+            variant="quiet"
+            icon="finger-print"
             title={lockOn ? "Turn off fingerprint lock" : "Lock app with fingerprint"}
             onPress={() => setLock(!lockOn).then(() => setLockOn(!lockOn)).catch((e) => setError(messageOf(e)))}
           />
-          <Button title="Log out" onPress={logout} />
+          <Button variant="quiet" icon="log-out-outline" title="Log out" onPress={logout} />
         </>
       ) : (
         !error && <Text style={styles.text}>Loading…</Text>

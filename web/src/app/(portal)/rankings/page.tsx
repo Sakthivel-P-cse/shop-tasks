@@ -64,7 +64,7 @@ export default function RankingsPage() {
           <p>Loading…</p>
         ) : rows?.length ? (
           <table className="w-full text-sm">
-            <thead className="text-left text-slate-600">
+            <thead className="text-left text-muted">
               <tr>
                 <th className="py-1">Rank</th>
                 <th>{view === "people" ? "Name" : "Site"}</th>
@@ -92,7 +92,7 @@ export default function RankingsPage() {
             </tbody>
           </table>
         ) : (
-          <p className="text-sm text-slate-600">Nobody has enough counted tasks yet. People need 10 to be ranked.</p>
+          <p className="text-sm text-muted">Nobody has enough counted tasks yet. People need 10 to be ranked.</p>
         )}
       </div>
     </>

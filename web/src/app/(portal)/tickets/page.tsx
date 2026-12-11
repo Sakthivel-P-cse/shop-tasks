@@ -76,8 +76,8 @@ export default function TicketsPage() {
       <ul className="space-y-2">
         {tickets?.map((t) => (
           <li key={t.id} className="card text-sm">
-            <Link className="font-medium text-blue-700 underline" href={`/tickets/${t.id}`}>{t.description.slice(0, 100)}</Link>
-            <p className="text-slate-600">
+            <Link className="font-medium text-action underline" href={`/tickets/${t.id}`}>{t.description.slice(0, 100)}</Link>
+            <p className="text-muted">
               {t.site.name} · {label(t.category)} · {t.priority.toLowerCase()} · {label(t.status)} · with {t.assignee?.name ?? "nobody"}
             </p>
           </li>

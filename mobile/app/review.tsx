@@ -58,22 +58,22 @@ export default function Review() {
       <Stack.Screen options={{ title: "Review submissions" }} />
       <Text style={styles.text}>A task marked failed scores 0 unless you excuse it. Excused tasks are left out of scores.</Text>
       <ErrorText message={error} />
-      {error ? <Button title="Reload submissions" onPress={load} disabled={loading || busy} /> : null}
+      {error ? <Button variant="secondary" title="Reload submissions" onPress={load} disabled={loading || busy} /> : null}
       {runs?.length === 0 && <Text style={styles.text}>No submissions to review.</Text>}
       {runs?.map((run) => (
         <View key={run.id} style={styles.field}>
-          <Button title={run.task.title} onPress={() => router.push({ pathname: "/task/[id]", params: { id: run.id } })} disabled={busy} />
+          <Button variant="secondary" title={run.task.title} onPress={() => router.push({ pathname: "/task/[id]", params: { id: run.id } })} disabled={busy} />
           <Text style={styles.text}>{run.assignee?.name} · {run.site.name} · {run.date}</Text>
           {rejecting === run.id ? (
             <>
               <Field label="Rejection reason" value={reason} onChangeText={setReason} maxLength={500} editable={!busy} multiline />
               <Button title="Confirm rejection" onPress={() => decide(run.id, false)} disabled={busy || loading || !reason.trim()} />
-              <Button title="Cancel" onPress={() => setRejecting(null)} disabled={busy} />
+              <Button variant="quiet" title="Cancel" onPress={() => setRejecting(null)} disabled={busy} />
             </>
           ) : (
             <>
               <Button title="Approve" onPress={() => decide(run.id, true)} disabled={busy || loading} />
-              <Button title="Reject" onPress={() => { setRejecting(run.id); setReason(""); }} disabled={busy || loading} />
+              <Button variant="secondary" title="Reject" onPress={() => { setRejecting(run.id); setReason(""); }} disabled={busy || loading} />
             </>
           )}
         </View>
