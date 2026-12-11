@@ -50,10 +50,12 @@ export async function refreshSession(): Promise<boolean> {
   return true;
 }
 
+export const accessToken = (): Promise<string | null> => SecureStore.getItemAsync("accessToken");
+
 export const api = createApiClient({
   baseUrl: BASE,
   fetch: (url, init) => fetch(url, init as RequestInit),
-  getAccessToken: () => SecureStore.getItemAsync("accessToken"),
+  getAccessToken: accessToken,
   refresh: refreshSession,
   onSignedOut: () => signedOutListener(),
 });

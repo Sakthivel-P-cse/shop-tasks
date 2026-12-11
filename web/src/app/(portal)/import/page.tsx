@@ -2,6 +2,7 @@
 
 import { ApiError } from "@shop/shared";
 import { useState } from "react";
+import { saveFile } from "@/lib/app-bridge";
 import { api, messageOf } from "@/lib/client";
 import { ErrorText, Field } from "@/lib/forms";
 import { useMe } from "../me-context";
@@ -23,10 +24,7 @@ function download(rows: NonNullable<Result["credentials"]>) {
     "name,phone,password",
     ...rows.map((r) => [safe(r.name), r.phone, r.tempPassword].map(quote).join(",")),
   ].join("\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: "new-logins.csv" });
-  a.click();
-  URL.revokeObjectURL(url);
+  void saveFile("new-logins.csv", new Blob([csv], { type: "text/csv" }));
 }
 
 export default function ImportPage() {
