@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { isPrismaError } from "@/lib/prisma-errors";
 import { audit } from "@/server/audit";
+import { publish } from "@/server/integrations/webhooks";
 import type { AuthUser } from "@/server/auth/guard";
 import { storage } from "@/server/storage/storage";
 import { OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "@/server/tasks/repo";
@@ -148,6 +149,7 @@ export async function submitProof(
       });
       if (count === 0) throw runChanged();
       await audit({ actorId: actor.id, action: "RUN_SUBMITTED", target: runId }, tx);
+      await publish("task.submitted", `task.submitted:${input.submissionId}`, { runId, siteId: run.siteId }, tx);
       return toPublicRun(await tx.taskRun.findUniqueOrThrow({ where: { id: runId }, select: publicRunSelect }));
     });
   } catch (e) {

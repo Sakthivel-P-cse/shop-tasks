@@ -388,3 +388,29 @@ model ApiKey {
   revokedAt  DateTime?
   lastUsedAt DateTime?
 }
+
+model Webhook {
+  id         String            @id @default(uuid())
+  url        String
+  secretEnc  String
+  events     String[]
+  active     Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  deliveries WebhookDelivery[]
+}
+
+model WebhookDelivery {
+  id        String    @id @default(uuid())
+  webhookId String
+  webhook   Webhook   @relation(fields: [webhookId], references: [id])
+  eventId   String
+  body      String
+  attempts  Int       @default(0)
+  /** When the next try is due. Null once we have given up. */
+  nextAt    DateTime?
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([webhookId, eventId])
+  @@index([nextAt])
+}

@@ -11,6 +11,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
+import { publish } from "@/server/integrations/webhooks";
 import type { AuthUser } from "@/server/auth/guard";
 import { requireAdmin } from "@/server/auth/require";
 import { notify } from "@/server/notify/service";
@@ -143,6 +144,7 @@ export async function setStatus(actor: AuthUser, id: string, status: TicketStatu
       createdAt: now,
     });
   }
+  await publish("ticket.updated", `ticket.updated:${id}:${status}:${now.getTime()}`, { ticketId: id, status, siteId: ticket.siteId });
   await audit({ actorId: actor.id, action: `TICKET_${status}`, target: id });
   return toPublicTicket(await find(actor, id));
 }

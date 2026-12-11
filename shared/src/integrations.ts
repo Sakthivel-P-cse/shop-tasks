@@ -19,3 +19,13 @@ export interface PublicApiKey {
   revokedAt: string | null;
   lastUsedAt: string | null;
 }
+
+export const webhookEvents = ["task.submitted", "task.approved", "delivery.updated", "ticket.updated"] as const;
+export const webhookEventSchema = z.enum(webhookEvents);
+export type WebhookEvent = z.infer<typeof webhookEventSchema>;
+
+export const webhookCreateSchema = z.object({
+  url: z.string().trim().min(1, "Enter the address").max(500),
+  events: z.array(webhookEventSchema).min(1, "Choose at least one event"),
+});
+export type WebhookCreate = z.input<typeof webhookCreateSchema>;

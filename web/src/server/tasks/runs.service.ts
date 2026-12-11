@@ -5,6 +5,7 @@ import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import type { AuthUser } from "@/server/auth/guard";
 import { isOnLeave } from "@/server/leave/service";
+import { publish } from "@/server/integrations/webhooks";
 import { storage } from "@/server/storage/storage";
 import { lockAssignee, OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "./repo";
 
@@ -128,6 +129,9 @@ async function completeRun(
     });
     if (count === 0) throw runChanged();
     await audit({ actorId: actor.id, action: `RUN_${result.status}`, target: runId }, tx);
+    if (result.status === "SUBMITTED") {
+      await publish("task.submitted", `task.submitted:${runId}:${result.submittedAt.toISOString()}`, { runId, siteId }, tx);
+    }
     return toPublicRun(await tx.taskRun.findUniqueOrThrow({ where: { id: runId }, select: publicRunSelect }));
   });
 }

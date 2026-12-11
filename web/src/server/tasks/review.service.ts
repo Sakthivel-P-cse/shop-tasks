@@ -2,6 +2,7 @@ import { runReasonSchema } from "@shop/shared";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/server/audit";
+import { publish } from "@/server/integrations/webhooks";
 import type { AuthUser } from "@/server/auth/guard";
 import { notify } from "@/server/notify/service";
 import { lockAssignee, OPEN_RUN_STATUSES, publicRunSelect, toPublicRun } from "./repo";
@@ -62,6 +63,9 @@ async function reviewRun(
       }, tx);
     }
     await audit({ actorId: actor.id, action: actions[status], target: runId }, tx);
+    if (status === "APPROVED") {
+      await publish("task.approved", `task.approved:${runId}:${run.submittedAt?.toISOString()}`, { runId, siteId: run.siteId }, tx);
+    }
     return toPublicRun(updated);
   });
 }
