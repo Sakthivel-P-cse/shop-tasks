@@ -30,7 +30,7 @@ export async function assignWaitingRuns(now: Date): Promise<void> {
     }
     const { count } = await db.taskRun.updateMany({
       where: { id: run.id, assigneeId: null, status: { in: OPEN_RUN_STATUSES } },
-      data: { assigneeId: person, assignedAt: now, tries: { increment: 1 } },
+      data: { assigneeId: person, assignedAt: now, acceptedAt: null, tries: { increment: 1 } },
     });
     if (count) {
       await notify(person, {
