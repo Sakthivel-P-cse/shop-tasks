@@ -44,7 +44,7 @@ export function Nav({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="bg-board text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col">
+    <header className="glass-board text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col">
       <div className="flex items-center justify-between px-5 py-4">
         <strong className="rounded-md bg-marigold px-2.5 py-1 text-lg font-extrabold text-ink">Shop Tasks</strong>
         <button

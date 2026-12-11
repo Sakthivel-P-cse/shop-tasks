@@ -9,13 +9,28 @@
   --color-action: #0d7451;
   --color-action-deep: #095a3f;
   --color-ink: #10211b;
-  --color-muted: #4b6258;
-  --color-ground: #eef3ee;
+  --color-muted: #39524a;
+  --color-ground: #e3f4fc;
   --color-line: #d5e0d8;
 }
 
 body {
   @apply bg-ground text-ink antialiased;
+  min-height: 100dvh;
+}
+
+/* Colour behind the glass: without it frosted panels look like plain white. Fixed, so it stays put on scroll. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(42rem 42rem at 8% 12%, rgb(56 189 248 / 0.6), transparent 65%),
+    radial-gradient(38rem 38rem at 92% 6%, rgb(34 211 238 / 0.55), transparent 65%),
+    radial-gradient(46rem 46rem at 78% 92%, rgb(14 165 233 / 0.5), transparent 65%),
+    radial-gradient(36rem 36rem at 22% 96%, rgb(125 211 252 / 0.6), transparent 65%),
+    var(--color-ground);
 }
 
 ::selection {
@@ -64,16 +79,19 @@ main td {
 
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[0.9375rem] font-normal text-ink transition-colors hover:border-muted focus:border-action;
+    @apply w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-[0.9375rem] font-normal text-ink transition-colors hover:border-muted focus:border-action;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-5 py-2.5 text-[0.9375rem] font-semibold text-white shadow-sm transition hover:bg-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-light {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-action hover:text-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white/65 px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-action hover:text-action-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
   .card {
-    @apply rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(16_33_27/0.05),0_10px_28px_-18px_rgb(16_33_27/0.25)];
+    @apply rounded-2xl border border-white/80 bg-white/55 p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_18px_40px_-24px_rgb(11_59_46/0.45)] backdrop-blur-xl backdrop-saturate-150;
+  }
+  .glass-board {
+    @apply border border-white/15 bg-board/85 shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_22px_48px_-26px_rgb(11_59_46/0.8)] backdrop-blur-2xl backdrop-saturate-150;
   }
   .error {
     @apply rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800;
@@ -95,5 +113,17 @@ main td {
 @media (prefers-reduced-motion: reduce) {
   .stop {
     animation: none;
+  }
+}
+
+/* People who turn transparency down get solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    background: white;
+    backdrop-filter: none;
+  }
+  .glass-board {
+    background: var(--color-board);
+    backdrop-filter: none;
   }
 }

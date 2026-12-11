@@ -11,10 +11,15 @@ Defined in `web/src/app/globals.css` (`@theme`) and `mobile/lib/ui.tsx` (`colors
 | board | `#0b3b2e` | shell: sidebar, headers, day summary |
 | marigold | `#ffc42e` | current page, brand plate, tasks not started |
 | action | `#0d7451` | things you can press |
-| ink / muted | `#10211b` / `#4b6258` | text |
-| ground / line | `#eef3ee` / `#d5e0d8` | page and borders |
+| ink / muted | `#10211b` / `#39524a` | text |
+| ground / line | `#e3f4fc` / `#d5e0d8` | page and borders |
 
 Type: Anek Latin (add Anek Tamil with the Tamil UI).
+
+## Glass
+
+Panels are translucent with a light top edge, over a fixed colour wash of water blues.
+Web blurs what is behind (`.card`, `.glass-board`). The phone uses translucency only: live blur is slow on Android.
 
 ## Signature
 

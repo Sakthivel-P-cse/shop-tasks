@@ -9,13 +9,23 @@ export const colors = {
   marigold: "#ffc42e",
   action: "#0d7451",
   ink: "#10211b",
-  muted: "#4b6258",
-  ground: "#eef3ee",
+  muted: "#39524a",
+  ground: "#e3f4fc",
   line: "#d5e0d8",
   white: "#ffffff",
   mint: "#d1fae5",
   danger: "#b91c1c",
+  glass: "rgba(255,255,255,0.58)",
+  glassEdge: "rgba(255,255,255,0.9)",
+  glassBoard: "rgba(11,59,46,0.9)",
 } as const;
+
+/** Colour behind the glass: without it translucent cards look like plain white. */
+export const wash =
+  "radial-gradient(circle at 0% 10%, rgba(56,189,248,0.6) 0%, transparent 55%), " +
+  "radial-gradient(circle at 100% 0%, rgba(34,211,238,0.55) 0%, transparent 50%), " +
+  "radial-gradient(circle at 100% 85%, rgba(14,165,233,0.5) 0%, transparent 55%), " +
+  "radial-gradient(circle at 0% 100%, rgba(125,211,252,0.6) 0%, transparent 50%)";
 
 export const fonts = {
   regular: "AnekLatin_400Regular",
@@ -193,16 +203,16 @@ export const styles = StyleSheet.create({
   muted: type("regular", 15, colors.muted),
   field: { gap: 6 },
   label: type("medium", 15),
-  input: { ...type("regular", 17), borderWidth: 1.5, borderColor: colors.line, borderRadius: 12, minHeight: 52, padding: 12, backgroundColor: colors.white },
+  input: { ...type("regular", 17), borderWidth: 1.5, borderColor: colors.glassEdge, borderRadius: 12, minHeight: 52, padding: 12, backgroundColor: "rgba(255,255,255,0.75)" },
   button: { flexDirection: "row", gap: 8, minHeight: 52, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
   primary: { backgroundColor: colors.action, borderColor: colors.action },
-  secondary: { backgroundColor: colors.white, borderColor: colors.line },
+  secondary: { backgroundColor: colors.glass, borderColor: colors.glassEdge },
   quiet: { backgroundColor: "transparent", borderColor: "transparent" },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.85 },
   disabled: { opacity: 0.45 },
   buttonText: { fontFamily: fonts.medium, fontSize: 17, textAlign: "center", flexShrink: 1 },
   error: { ...type("medium", 15, "#991b1b"), backgroundColor: "#fef2f2", borderWidth: 1, borderColor: "#fecaca", padding: 12, borderRadius: 12 },
-  card: { backgroundColor: colors.white, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 12 },
+  card: { backgroundColor: colors.glass, borderRadius: 18, borderWidth: 1.5, borderColor: colors.glassEdge, padding: 14, gap: 12 },
   cardTitle: type("bold", 18),
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
   grow: { flex: 1, gap: 4 },
@@ -211,7 +221,7 @@ export const styles = StyleSheet.create({
   plate: { width: 68, minHeight: 60, borderRadius: 12, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
   plateTime: { fontFamily: fonts.bold, fontSize: 20, fontVariant: ["tabular-nums"] },
   plateMeridiem: { fontFamily: fonts.medium, fontSize: 11 },
-  board: { backgroundColor: colors.board, borderRadius: 22, padding: 18, gap: 8 },
+  board: { backgroundColor: colors.glassBoard, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", borderRadius: 22, padding: 18, gap: 8 },
   boardRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   boardText: type("medium", 16, colors.mint),
   boardCount: { ...type("bold", 48, colors.marigold), lineHeight: 52 },
@@ -220,7 +230,7 @@ export const styles = StyleSheet.create({
   routeLine: { position: "absolute", left: 0, right: 0, height: 4, backgroundColor: colors.boardSoft },
   stop: { width: 14, height: 14, borderRadius: 7 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { flexBasis: "30%", flexGrow: 1, maxWidth: "31.5%", minHeight: 104, backgroundColor: colors.white, borderRadius: 18, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center", gap: 8, padding: 8 },
+  tile: { flexBasis: "30%", flexGrow: 1, maxWidth: "31.5%", minHeight: 104, backgroundColor: colors.glass, borderRadius: 18, borderWidth: 1.5, borderColor: colors.glassEdge, alignItems: "center", justifyContent: "center", gap: 8, padding: 8 },
   tileIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.marigold, alignItems: "center", justifyContent: "center" },
   tileText: { ...type("medium", 14), textAlign: "center" },
 });

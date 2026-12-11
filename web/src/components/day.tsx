@@ -44,7 +44,7 @@ export function DayBoard({ runs }: { runs: PublicRun[] }) {
     { label: "Still to do", value: day.open, tone: "text-white" },
   ];
   return (
-    <section aria-label="Day summary" className="rounded-3xl bg-board p-6 text-white sm:p-8">
+    <section aria-label="Day summary" className="glass-board rounded-3xl p-6 text-white sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <p className="text-lg text-emerald-100">
           <strong className="mr-2 text-6xl font-extrabold text-marigold tabular-nums">
@@ -69,7 +69,7 @@ export function DayBoard({ runs }: { runs: PublicRun[] }) {
             className="relative flex h-6 min-w-6 flex-1 items-center justify-center before:absolute before:inset-x-0 before:h-1 before:bg-board-soft"
           >
             <span
-              className={`stop relative size-4 rounded-full ring-4 ring-board ${looks[run.status].stop}`}
+              className={`stop relative size-4 rounded-full ring-4 ring-board/70 ${looks[run.status].stop}`}
               style={{ animationDelay: `${Math.min(index, 20) * 35}ms` }}
             />
             <span className="sr-only">

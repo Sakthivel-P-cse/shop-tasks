@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="flex flex-col justify-between gap-10 bg-board p-8 text-white sm:p-14">
+      <section className="flex flex-col justify-between gap-10 glass-board p-8 text-white sm:p-14">
         <strong className="self-start rounded-md bg-marigold px-3 py-1 text-xl font-extrabold text-ink">Shop Tasks</strong>
         <p className="max-w-md text-4xl leading-tight font-extrabold text-balance sm:text-6xl">
           Every task, done on time, with proof.

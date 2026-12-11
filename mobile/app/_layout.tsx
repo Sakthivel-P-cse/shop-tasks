@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { onSignedOut } from "../lib/auth";
 import { isLockOn, unlock } from "../lib/lock";
-import { Button, colors, fonts, styles } from "../lib/ui";
+import { Button, colors, fonts, styles, wash } from "../lib/ui";
 
 export default function Layout() {
   useEffect(() => onSignedOut(() => router.replace("/login")), []);
@@ -45,7 +45,7 @@ export default function Layout() {
           headerStyle: { backgroundColor: colors.board },
           headerTintColor: colors.white,
           headerTitleStyle: { fontFamily: fonts.bold },
-          contentStyle: { backgroundColor: colors.ground },
+          contentStyle: { backgroundColor: colors.ground, backgroundImage: wash },
         }}
       />
     </>
