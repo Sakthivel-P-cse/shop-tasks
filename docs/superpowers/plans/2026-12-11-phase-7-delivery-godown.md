@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Deliveries with customer OTP and live position; godown barcode scanning, stock transfers and equipment checks.
 
@@ -27,6 +28,17 @@
 3. Position posted after delivery is complete → refused. *Task 3.*
 4. Shop receives fewer items than sent → flagged to admin. *Task 5.*
 5. Receive step submitted by someone at the sending site → refused. *Task 5.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 1:** also add `Task.address`; the new-task form needs address, customer phone, map point and cash due.
+- **Task 2:** model `DeliveryOtp { runId unique, hash, expiresAt, attempts, sentAt, sends }`. Resend allowed 60 s apart, at most 3 times. Count attempts with an atomic increment so parallel guesses cannot exceed 5.
+- **Task 2:** if the customer cannot give a code, the agent marks the delivery failed with a reason; there is no bypass.
+- **Task 2:** OTP and drop steps are never queued offline.
+- **Task 3:** the phone app shows "Your location is being shared" for as long as positions are sent.
+- **Task 5:** test that no API response to the receiver contains the sent quantity.
 
 ---
 

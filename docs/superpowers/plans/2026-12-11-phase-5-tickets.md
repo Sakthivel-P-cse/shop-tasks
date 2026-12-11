@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Anyone can raise a ticket; it reaches the right person and escalates if ignored.
 
@@ -26,6 +27,17 @@
 3. The routed person has been deactivated → goes to an admin. *Task 1.*
 4. Escalation job runs twice → escalates one level once. *Task 3.*
 5. A reported problem unblocks "End my day". *Task 4.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 1:** a ticket is never routed to the person who raised it; use the next fallback.
+- **Task 1:** the routed person may be staff on another site; being the assignee gives access to that ticket only.
+- **Task 2:** add file kind `ticket` to `upload-url`, allowed to every role.
+- **Task 2:** a `RESOLVED` ticket closes itself after 7 days (scheduler job).
+- **Task 3:** reopening sets a new `dueAt`, so it can escalate again.
+- **Task 4:** report a problem only on your own run while it is `PENDING`, `IN_PROGRESS` or `OVERDUE`; otherwise `CONFLICT`.
 
 ---
 

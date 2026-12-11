@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Other systems can connect, data can be exported, and bills can be audited.
 
@@ -25,6 +26,17 @@
 3. The same bill file uploaded twice → no duplicates. *Task 5.*
 4. A name starting with `=` in an export does not run as a spreadsheet formula. *Task 3.*
 5. One bad row in a bill file → nothing imported, rows listed. *Task 5.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 1:** limit each API key to 60 requests a minute.
+- **Task 2:** check the resolved IP address and connect to that same address, so a name cannot change between check and send. The signing secret is shown once.
+- **Task 3:** an export covers at most 92 days and 10,000 rows; say so when it is cut off.
+- **Task 5:** a bill creates a delivery task only if it carries delivery details: add `BillInput.delivery?: { phone: string; address: string; lat: number; lng: number }`. Without this every sale would create a delivery.
+- **Task 5:** a bill naming an unknown site is a row error.
+- **Task 5:** bills sent through the API have no user as actor; audit them with the key's name.
 
 ---
 

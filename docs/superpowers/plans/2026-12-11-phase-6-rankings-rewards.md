@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Fair rankings of people and sites, with badges, challenges, kudos and rewards.
 
@@ -28,6 +29,16 @@
 3. One perfect task does not put someone first. *Task 1.*
 4. A late reviewer: on-time is judged by submission time, not approval time. *Task 1.*
 5. The Monday announcement job runs many times → one announcement. *Task 3.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 1:** only active `STAFF` are ranked. Managers and admins are not (my choice).
+- **Task 1:** after a rejection, the time of the new submission decides on-time or late.
+- **Task 1:** the review screen says that a `FAILED` task scores 0 unless the manager excuses it, so blocked staff are not punished by accident.
+- **Task 2:** a badge, once earned, stays even if the streak later breaks.
+- **Task 4:** a reward made inactive cannot be redeemed; already pending requests keep their stored cost.
 
 ---
 
@@ -71,7 +82,7 @@ Plus: 9 perfect runs → unranked, 10 → ranked at 100; response keys are exact
 
 **Files:** schema, `web/src/server/ranking/{kudos,rewards}.ts`, `api/v1/{kudos,rewards,redemptions}/*`, `web/tests/rewards.test.ts`
 **Produces:** Models `Reward { name, cost Int, active }`, `PointEntry { userId, points Int, source KUDOS, byId, message, at }`, `Redemption { userId, rewardId, cost, status PENDING|APPROVED|REJECTED, decidedById? }`; `balance(userId)`, `giveKudos(actor, userId, points, message, now)`, `redeem(actor, rewardId)`, `decideRedemption(actor, id, approve)`.
-**Rules:** Balance = all task points + kudos − pending and approved redemptions. `redeem` checks and inserts in a serializable transaction. Manager gives kudos to own site, never to self.
+**Rules:** Balance = all task points + kudos − pending and approved redemptions. `redeem` locks the user row (`SELECT … FOR UPDATE`), then checks and inserts in one transaction. Manager gives kudos to own site, never to self.
 - [ ] Tests: balance 100, two parallel redemptions of 60 → one succeeds; rejected redemption restores balance; 31st kudos point in a week → `CONFLICT`; self-kudos → `FORBIDDEN`. Implement, commit `feat: add kudos and rewards`.
 
 ### Task 5: Screens

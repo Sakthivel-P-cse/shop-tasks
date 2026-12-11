@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Tasks need real proof, location is hard to fake, and staff cannot end the day with open tasks.
 
@@ -29,6 +30,24 @@
 3. The offline queue sends the same submission twice → stored once, both calls succeed. *Task 6.*
 4. "End my day" with one open task → refused, naming it. *Task 5.*
 5. The same photo submitted for a second task → refused. *Task 3.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 2:** a one-time code for a run is issued only to that run's assignee.
+- **Task 2:** new env `QR_SECRET` (min 32 chars).
+- **Task 3:** Phase 2's `Storage` has no way to read a file. Add `read(key: string): Promise<Buffer>`. Reject anything whose first bytes are not JPEG or PNG, and any key not under `proof/<submitter id>/`.
+- **Task 3:** `upload-url` for proof photos is allowed only to the run's assignee, while the run is open.
+- **Task 3:** a refused submission still uses up its code; the app asks for a new one before each try.
+- **Task 5:** check-in is refused on approved leave and for users with no site. Checking in twice returns the existing shift. `endDay` without a check-in → `CONFLICT`.
+- **Task 6:** copy a queued photo into the app's own storage, or the phone may delete it before upload.
+- **Task 8:** add camera and location permission texts to `app.json`. The site form warns when the radius is under 50 m, because indoor GPS is rarely that precise.
+
+### Carried over from the Phase 1 review (must land before the Phase 4 pilot)
+
+- **A lost refresh reply logs people out.** If the server rotates the refresh token but the phone never gets the reply (weak signal), the next refresh about 15 minutes later looks like theft: every session ends, web included, and a false `REFRESH_REUSE` is audited. Write the failing test first (rotate, drop the reply, present the old token at +15 min → still logged in). One possible fix: if the replacement token has never been used, rotate again instead of revoking.
+- **Refresh does not check the device.** For mobile sessions, require the same `deviceId` that logged in.
 
 ---
 

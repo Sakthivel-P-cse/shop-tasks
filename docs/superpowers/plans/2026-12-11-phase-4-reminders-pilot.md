@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Staff are reminded before deadlines, managers can chase them, and the app is ready for a pilot.
 
@@ -30,6 +31,18 @@
 3. Phone app deleted (dead push token) → token cleared, other sends unaffected. *Task 3.*
 4. Deadline at 00:30 → reminder starts at 22:30 the previous day. *Task 1.*
 5. Scheduler runs twice → one push. *Task 2.*
+
+## Refinements
+
+These are requirements of the tasks they name.
+
+- **Task 3:** logging out, deactivation and password reset clear `Device.pushToken`. Otherwise a shared phone keeps receiving the previous person's reminders. Test each.
+- **Task 3:** never push to an inactive user.
+- **Task 2:** an unclaimed open task has nobody to remind: notify the site manager once, at the first reminder slot.
+- **Task 6:** ask for notification permission after login and create the Android "urgent" channel before scheduling. If permission is refused, show a banner and tell the manager once.
+- **Task 6:** logout cancels all local notifications.
+- **Task 7:** production needs HTTPS `APP_ORIGIN`, a proxy that appends `x-forwarded-for` (login rate limiting depends on it), real S3 settings, and fresh secrets. `docs/deploy.md` lists every env var, and sets a request timeout of at least 2 minutes: a 500-person import hashes passwords one by one.
+- **Task 7:** build the installable Android app (`eas build` or a local release build) pointing at the production address; a pilot cannot use Expo Go.
 
 ---
 

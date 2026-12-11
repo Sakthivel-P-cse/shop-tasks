@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 > Before executing, check consumed names against `main`; earlier phases may have changed them.
+> **Read `conventions.md` first** — it lists the names that exist in the code.
 
 **Goal:** Admins define task types and assign tasks; staff submit them; managers audit them; leave is handled.
 
@@ -50,7 +51,8 @@ expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
 
 **Files:** `web/src/server/storage/{storage,s3}.ts`, `docker-compose.yml` (add `minio` and bucket creation), `.env.example` (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`), `web/tests/storage.test.ts`
 **Produces:** `interface Storage { uploadUrl(key: string, contentType: string, bytes: number): Promise<string>; downloadUrl(key: string): Promise<string>; delete(key: string): Promise<void> }`, `storage: Storage`, `newFileKey(kind: "reference" | "voice" | "proof", ownerId: string): string`.
-**Rules:** `S3Client` with `endpoint` and `forcePathStyle: true`, so AWS S3 later is only env changes. Sign content type and length into the upload URL. Keys are random UUIDs, never user input.
+**Also:** `api/v1/files/upload-url/route.ts` — body `{ kind: "reference" | "voice", contentType, bytes }`, returns `{ key, url }`. Admin and manager only.
+**Rules:** `S3Client` with `endpoint` and `forcePathStyle: true`, so AWS S3 later is only env changes. Sign content type and length into the upload URL. Keys look like `<kind>/<ownerId>/<uuid>`, never user input; a request that attaches a key must own it. Allowed types: `image/jpeg`, `image/png`, `audio/webm`, `audio/mp4`. `S3_PUBLIC_ENDPOINT` is the address used in signed URLs, because a phone cannot reach `localhost`. The bucket needs a CORS rule for `APP_ORIGIN` so the browser can upload. CI gets a MinIO service.
 
 - [ ] Tests against MinIO: upload via the signed URL then download returns the same bytes; an unsigned GET returns 403; an upload with a different content type is refused. Implement, commit `feat: add private file storage`.
 
@@ -76,7 +78,14 @@ expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
 - `RunStatus = PENDING | IN_PROGRESS | SUBMITTED | APPROVED | FAILED | OVERDUE | EXCUSED` (a rejection returns the run to `PENDING` with `reason` set)
 - `createTask(actor, input, now)`, `materializeRuns(date: string): Promise<number>`, `claimRun(actor, runId)`, `submitRun(actor, runId, now)`, `failRun(actor, runId, reason)`, `myRuns(actor, date)`, `boardRuns(actor, date)`
 
-**Rules:** Admin assigns anyone; manager only `STAFF` in own site; others `NOT_FOUND`. No assignee = open to the whole site; `claimRun` is a compare-and-swap (`updateMany where assigneeId = null`), loser gets `CONFLICT`. Only the assignee submits. Submitting an `OVERDUE` run is allowed. A run with a non-`CHECK` proof → `VALIDATION` "needs Phase 3" until then. `startToday` also materializes today's run immediately; a past `deadlineTime` with `startToday` → `VALIDATION`.
+**Also:** `api/v1/runs/[id]/files/route.ts` returns signed URLs for the reference photo and voice note.
+**Rules:**
+- `startDate` is tomorrow, or today with `startToday`. `dueAt = istDateTime(date, deadlineTime)`.
+- `materializeRuns(date)`: every active `DAILY` task with `startDate <= date`, plus every `ONCE` task with `startDate <= date` that has no run yet (so a missed scheduler day loses nothing).
+- A deactivated or moved assignee → the run is created unassigned and the manager notified.
+- Files of a run are visible to its assignee, that site's manager and admins only.
+- A `siteId` in the input must match the assignee's site.
+- Admin assigns anyone; manager only `STAFF` in own site; others `NOT_FOUND`. No assignee = open to the whole site; `claimRun` is a compare-and-swap (`updateMany where assigneeId = null`), loser gets `CONFLICT`. Only the assignee submits. Submitting an `OVERDUE` run is allowed. A run with a non-`CHECK` proof → `VALIDATION` "needs Phase 3" until then. `startToday` also materializes today's run immediately; a past `deadlineTime` with `startToday` → `VALIDATION`.
 
 - [ ] Write failing tests:
 
@@ -95,6 +104,11 @@ it("materializing twice makes one run", async () => {
 it("only one person wins an open task", async () => {
   const r = await Promise.allSettled([claimRun(staffA1, run.id), claimRun(staffA2, run.id)]);
   expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+});
+it("a one-off task is still created if the scheduler missed its day", async () => {
+  await createTask(manager, { ...input, repeat: "ONCE" }, ist("2026-01-01", "10:00"));
+  await materializeRuns("2026-01-03");
+  expect(await db.taskRun.count()).toBe(1);
 });
 it("manager cannot assign to another site", async () => {
   await expect(createTask(managerA, { ...input, assigneeId: staffB.id }, now)).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -115,6 +129,8 @@ it("only the assignee can submit", async () => {
 - `notify(userId: string, n: { kind: string; title: string; body: string; runId?: string; dedupeKey: string }): Promise<void>` (a repeated key does nothing)
 
 **Rules:** Route needs `Authorization: Bearer $CRON_SECRET`. `npm run tick` calls the same function. What triggers it every minute is a deployment setting (Phase 4). One job failing does not stop the others.
+
+**Env:** `CRON_SECRET` (min 32 chars).
 
 - [ ] Tests: wrong secret → 401; two ticks → one run, one notification; a throwing job is listed in `failed` and later jobs still run. Implement, commit `feat: add scheduler and notifications`.
 
