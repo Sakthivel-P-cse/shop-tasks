@@ -8,6 +8,7 @@ import { closeResolvedTickets, escalateTickets } from "./ticket-escalation";
 import { checkPushReceipts, deliverNotifications } from "@/server/notify/deliver";
 import { deleteOldFiles } from "./retention";
 import { deliverWebhooks } from "./webhooks";
+import { sendTelegramAlerts } from "@/server/notify/telegram";
 import { assignWaitingRuns } from "./assign";
 import { reassignIgnored } from "./reassign";
 import { runSpotChecks } from "@/server/automation/spot-check";
@@ -37,6 +38,7 @@ const scheduledJobs: Job[] = [
   // Last, so everything created above goes out in the same minute.
   { name: "deliver-notifications", run: (now) => deliverNotifications(now) },
   { name: "push-receipts", run: (now) => checkPushReceipts(now) },
+  { name: "telegram-alerts", run: (now) => sendTelegramAlerts(now) },
   { name: "deliver-webhooks", run: (now) => deliverWebhooks(now) },
 ];
 
