@@ -146,23 +146,25 @@ export default function BoardPage() {
                       <StatusBadge status={run.status} />
                     </div>
                     {run.reason && <p className="text-muted">{run.reason}</p>}
-                    {run.assigneeId && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
-                      <button className="btn-light" type="button" onClick={() => nudge(run)}>
-                        Nudge
-                      </button>
-                    )}
-                    {canReassign && eligible.length > 0 && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
-                      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => reassign(e, run)}>
-                        <Field label={`Reassign ${run.task.title} to`}>
-                          <select className="input" name="userId" defaultValue="" required disabled={moving !== null}>
-                            <option value="">Choose a person</option>
-                            {eligible.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-                          </select>
-                        </Field>
-                        <button className="btn-light disabled:opacity-50" disabled={moving !== null}>
-                          {moving === run.id ? "Reassigning…" : "Reassign"}
-                        </button>
-                      </form>
+                    {["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {run.assigneeId && (
+                          <button className="btn-light" type="button" onClick={() => nudge(run)}>
+                            Nudge
+                          </button>
+                        )}
+                        {canReassign && eligible.length > 0 && (
+                          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => reassign(e, run)}>
+                            <select className="input !w-56" name="userId" aria-label={`Reassign ${run.task.title} to`} defaultValue="" required disabled={moving !== null}>
+                              <option value="">Reassign to…</option>
+                              {eligible.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                            </select>
+                            <button className="btn-light" disabled={moving !== null}>
+                              {moving === run.id ? "Reassigning…" : "Reassign"}
+                            </button>
+                          </form>
+                        )}
+                      </div>
                     )}
                     </div>
                   </li>

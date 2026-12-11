@@ -26,8 +26,8 @@ export default function RankingsScreen() {
       <Stack.Screen options={{ title: "Rankings" }} />
       <ErrorText message={error} />
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button variant={period === "week" ? "primary" : "secondary"} title={period === "week" ? "This week ✓" : "This week"} onPress={() => setPeriod("week")} />
-        <Button variant={period === "month" ? "primary" : "secondary"} title={period === "month" ? "This month ✓" : "This month"} onPress={() => setPeriod("month")} />
+        <Button variant={period === "week" ? "primary" : "secondary"} title="This week" onPress={() => setPeriod("week")} />
+        <Button variant={period === "month" ? "primary" : "secondary"} title="This month" onPress={() => setPeriod("month")} />
       </View>
       <Text style={styles.title}>People</Text>
       {rankings?.people.length === 0 && <Text style={styles.text}>Nobody has 10 counted tasks yet.</Text>}
