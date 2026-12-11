@@ -76,6 +76,8 @@ export interface PublicRun {
   steps: Step[];
   /** How many steps are done; the next step to submit has this index. */
   stepsDone: number;
+  /** An automatic task that its holder has not accepted yet. */
+  needsAccept: boolean;
   /** Set when a delivery's cash does not match what was due. */
   flagReason: string | null;
   dueAt: string;
@@ -95,6 +97,8 @@ export interface PublicRun {
     cashDue: number | null;
     /** Only the assignee, managers and admins receive this. */
     customerPhone: string | null;
+    /** Made by the system (an event or a spot check), not by a person. */
+    automatic: boolean;
   };
 }
 

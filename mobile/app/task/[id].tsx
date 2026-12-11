@@ -164,7 +164,7 @@ export default function TaskDetail() {
     }
   }
 
-  async function act(action: "claim" | "fail") {
+  async function act(action: "claim" | "accept" | "fail") {
     setError("");
     setBusy(true);
     try {
@@ -227,6 +227,10 @@ export default function TaskDetail() {
           )}
           {active && me?.siteId === run.siteId && run.assigneeId === null && (
             <Button title="Claim task" onPress={() => act("claim")} disabled={busy} />
+          )}
+          {run.task.automatic && <Text style={styles.text}>Created automatically</Text>}
+          {mine && run.needsAccept && (
+            <Button title="Accept task" onPress={() => act("accept")} disabled={busy} />
           )}
           {run.steps.map((step, index) => (
             <View key={`${index}-${step.name}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

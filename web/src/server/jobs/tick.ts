@@ -8,6 +8,7 @@ import { closeResolvedTickets, escalateTickets } from "./ticket-escalation";
 import { checkPushReceipts, deliverNotifications } from "@/server/notify/deliver";
 import { deleteOldFiles } from "./retention";
 import { assignWaitingRuns } from "./assign";
+import { reassignIgnored } from "./reassign";
 
 export interface Job {
   name: string;
@@ -25,6 +26,7 @@ const scheduledJobs: Job[] = [
   { name: "ticket-escalation", run: escalateTickets },
   { name: "close-tickets", run: closeResolvedTickets },
   { name: "assign-waiting", run: assignWaitingRuns },
+  { name: "reassign-ignored", run: reassignIgnored },
   // Last, so everything created above goes out in the same minute.
   { name: "deliver-notifications", run: (now) => deliverNotifications(now) },
   { name: "push-receipts", run: (now) => checkPushReceipts(now) },

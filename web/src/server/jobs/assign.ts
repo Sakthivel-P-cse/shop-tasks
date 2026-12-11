@@ -1,13 +1,19 @@
 import { istDate } from "@shop/shared";
 import { db } from "@/lib/db";
 import { notify, notifySiteManagers } from "@/server/notify/service";
-import { pickAssignee } from "@/server/automation/assign";
+import { MAX_TRIES, pickAssignee } from "@/server/automation/assign";
 import { OPEN_RUN_STATUSES } from "@/server/tasks/repo";
 
 /** Gives automatic tasks to someone. A task nobody can take waits; managers are told once. */
 export async function assignWaitingRuns(now: Date): Promise<void> {
   const waiting = await db.taskRun.findMany({
-    where: { assigneeId: null, status: { in: OPEN_RUN_STATUSES }, date: { lte: istDate(now) }, task: { assignMode: "AUTO" } },
+    where: {
+      assigneeId: null,
+      status: { in: OPEN_RUN_STATUSES },
+      date: { lte: istDate(now) },
+      tries: { lt: MAX_TRIES },
+      task: { assignMode: "AUTO" },
+    },
     select: { id: true, siteId: true },
   });
   for (const run of waiting) {

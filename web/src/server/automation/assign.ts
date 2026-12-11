@@ -3,6 +3,9 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { OPEN_RUN_STATUSES } from "@/server/tasks/repo";
 
+/** Assignments before a task goes to a manager: the first person, then one more. */
+export const MAX_TRIES = 2;
+
 /**
  * The checked-in staff member at the site, not on leave and not excluded, with the fewest open tasks.
  * A tie goes to whoever was given a task longest ago.

@@ -186,6 +186,8 @@ async function storeSend(
           : { status: midway, stepsDone: to },
       });
       if (count === 0) throw runChanged();
+      // Doing a step is accepting the task.
+      await tx.taskRun.updateMany({ where: { id: run.id, assigneeId: actor.id, acceptedAt: null }, data: { acceptedAt: now } });
       if (finished) await onRunSubmitted(tx, run.id, now);
       if (run.steps[from]?.proofs.includes("OTP")) {
         const cash = checked.stored.find((s) => s.evidence.kind === "NUMBER" && s.evidence.step === from)?.evidence.number;
