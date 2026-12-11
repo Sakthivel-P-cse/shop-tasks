@@ -3,6 +3,6 @@ import { requireUser } from "@/server/auth/guard";
 import { markReviewed } from "@/server/billing/import";
 
 export const POST = route<{ id: string }>(async (req, { id }) => {
-  await markReviewed(await requireUser(req, { roles: ["ADMIN"] }), id, new Date());
+  await markReviewed(await requireUser(req, { roles: ["ADMIN"] }), id);
   return Response.json({ ok: true });
 });

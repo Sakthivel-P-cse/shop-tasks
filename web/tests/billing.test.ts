@@ -57,8 +57,8 @@ const admin = () => actor(org.admin.user);
 describe("bill import", () => {
   it("the same file twice creates no duplicates", async () => {
     const csv = [head, "B-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n");
-    await importBills(admin(), csvConnector.parse(csv), new Date());
-    const again = await importBills(admin(), csvConnector.parse(csv), new Date());
+    await importBills(admin(), csvConnector.parse(csv));
+    const again = await importBills(admin(), csvConnector.parse(csv));
     expect(again.created).toBe(0);
     expect(await db.billRecord.count()).toBe(1);
   });
@@ -77,7 +77,7 @@ describe("bill import", () => {
 
   it("a bill naming an unknown site imports nothing", async () => {
     const csv = [head, "B-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH", "B-2,Nowhere,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n");
-    await expect(importBills(admin(), csvConnector.parse(csv), new Date())).rejects.toMatchObject({
+    await expect(importBills(admin(), csvConnector.parse(csv))).rejects.toMatchObject({
       code: "VALIDATION",
       details: [expect.objectContaining({ row: 3 })],
     });
@@ -86,7 +86,7 @@ describe("bill import", () => {
 
   it("an unknown billing user is imported with no user and listed for mapping", async () => {
     const csv = [head, "B-1,Shop A,U-9,10.00,0,SALE,2026-01-01 12:00,OTHER"].join("\n");
-    const result = await importBills(admin(), csvConnector.parse(csv), new Date());
+    const result = await importBills(admin(), csvConnector.parse(csv));
     expect(result.unmapped).toEqual(["U-9"]);
     const bill = await db.billRecord.findUniqueOrThrow({ where: { externalId: "B-1" } });
     expect(bill.userId).toBeNull();
@@ -95,21 +95,20 @@ describe("bill import", () => {
 
   it("mapping a billing user links the bills already imported", async () => {
     const csv = [head, "B-1,Shop A,U-9,10.00,0,SALE,2026-01-01 12:00,OTHER"].join("\n");
-    await importBills(admin(), csvConnector.parse(csv), new Date());
+    await importBills(admin(), csvConnector.parse(csv));
     await mapBillingUser(admin(), "U-9", org.staffA.user.id);
     const bill = await db.billRecord.findUniqueOrThrow({ where: { externalId: "B-1" } });
     expect(bill.userId).toBe(org.staffA.user.id);
   });
 
   it("a changed type updates the record; a changed amount alone changes nothing", async () => {
-    await importBills(admin(), csvConnector.parse([head, "B-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n")), new Date());
-    await importBills(admin(), csvConnector.parse([head, "B-1,Shop A,U-1,99.00,0,SALE,2026-01-01 12:00,CASH"].join("\n")), new Date());
+    await importBills(admin(), csvConnector.parse([head, "B-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n")));
+    await importBills(admin(), csvConnector.parse([head, "B-1,Shop A,U-1,99.00,0,SALE,2026-01-01 12:00,CASH"].join("\n")));
     expect((await db.billRecord.findUniqueOrThrow({ where: { externalId: "B-1" } })).amountPaise).toBe(1000);
 
     const cancelled = await importBills(
       admin(),
       csvConnector.parse([head, "B-1,Shop A,U-1,10.00,0,CANCELLED,2026-01-01 12:00,CASH"].join("\n")),
-      new Date(),
     );
     expect(cancelled.updated).toBe(1);
     const bill = await db.billRecord.findUniqueOrThrow({ where: { externalId: "B-1" } });
@@ -118,13 +117,13 @@ describe("bill import", () => {
   });
 
   it("a refund in an uploaded file shows up flagged in the audit list", async () => {
-    await importBills(admin(), csvConnector.parse([head, "R-1,Shop A,U-1,50.00,0,REFUND,2026-01-01 12:00,CASH"].join("\n")), new Date());
+    await importBills(admin(), csvConnector.parse([head, "R-1,Shop A,U-1,50.00,0,REFUND,2026-01-01 12:00,CASH"].join("\n")));
     const [row] = await listBills(admin());
     expect(row.flags).toContain("REFUND");
   });
 
   it("bills from an API key are audited with the key's name", async () => {
-    await importBills({ apiKeyName: "Till sync" }, csvConnector.parse([head, "K-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n")), new Date());
+    await importBills({ apiKeyName: "Till sync" }, csvConnector.parse([head, "K-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n")));
     const log = await db.auditLog.findFirstOrThrow({ where: { action: "BILLS_IMPORTED" } });
     expect(log.target).toContain("Till sync");
     expect(log.actorId).toBeNull();
@@ -132,11 +131,11 @@ describe("bill import", () => {
 
   it("only an admin can import or review", async () => {
     const csv = [head, "B-1,Shop A,U-1,10.00,0,SALE,2026-01-01 12:00,CASH"].join("\n");
-    await expect(importBills(actor(org.managerA.user), csvConnector.parse(csv), new Date())).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await importBills(admin(), csvConnector.parse(csv), new Date());
+    await expect(importBills(actor(org.managerA.user), csvConnector.parse(csv))).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await importBills(admin(), csvConnector.parse(csv));
     const bill = await db.billRecord.findUniqueOrThrow({ where: { externalId: "B-1" } });
-    await expect(markReviewed(actor(org.staffA.user), bill.id, new Date())).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await markReviewed(admin(), bill.id, new Date());
+    await expect(markReviewed(actor(org.staffA.user), bill.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await markReviewed(admin(), bill.id);
     expect((await db.billRecord.findUniqueOrThrow({ where: { id: bill.id } })).reviewedById).toBe(org.admin.user.id);
   });
 });

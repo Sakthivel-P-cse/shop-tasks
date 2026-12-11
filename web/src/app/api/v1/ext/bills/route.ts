@@ -10,5 +10,5 @@ export const POST = route(async (req) => {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES) {
     throw new AppError("VALIDATION", "The file is larger than 1 MB");
   }
-  return Response.json(await importBills({ apiKeyName: key.name }, csvConnector.parse(await req.text()), new Date()));
+  return Response.json(await importBills({ apiKeyName: key.name }, csvConnector.parse(await req.text())));
 });

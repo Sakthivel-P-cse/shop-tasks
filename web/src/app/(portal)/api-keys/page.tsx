@@ -21,7 +21,11 @@ export default function ApiKeysPage() {
   }
 
   useEffect(() => {
-    if (me.role === "ADMIN") void load();
+    if (me.role !== "ADMIN") return;
+    api
+      .request<PublicApiKey[]>("/api-keys")
+      .then(setKeys)
+      .catch((e: unknown) => setError(messageOf(e)));
   }, [me.role]);
 
   async function create(e: React.FormEvent<HTMLFormElement>) {

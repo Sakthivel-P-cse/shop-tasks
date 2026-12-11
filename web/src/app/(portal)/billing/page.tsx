@@ -49,7 +49,13 @@ export default function BillingPage() {
   }
 
   useEffect(() => {
-    if (me.role === "ADMIN") void load();
+    if (me.role !== "ADMIN") return;
+    Promise.all([api.request<BillRow[]>("/billing/bills"), api.request<PublicUser[]>("/users")])
+      .then(([rows, list]) => {
+        setBills(rows);
+        setPeople(list);
+      })
+      .catch((e: unknown) => setError(messageOf(e)));
   }, [me.role]);
 
   async function upload(e: React.FormEvent<HTMLFormElement>) {

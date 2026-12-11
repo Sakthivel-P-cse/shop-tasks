@@ -27,7 +27,7 @@ interface RowError {
 
 const isUser = (by: BillImporter): by is AuthUser => "id" in by;
 
-export async function importBills(by: BillImporter, bills: BillInput[], now: Date): Promise<ImportResult> {
+export async function importBills(by: BillImporter, bills: BillInput[]): Promise<ImportResult> {
   if (isUser(by)) requireAdmin(by);
   const sites = new Map((await db.site.findMany({ select: { id: true, name: true } })).map((s) => [s.name, s.id]));
   const existing = new Map(
@@ -103,7 +103,7 @@ export async function mapBillingUser(actor: AuthUser, billingUserId: string, use
   }
 }
 
-export async function markReviewed(actor: AuthUser, id: string, now: Date): Promise<void> {
+export async function markReviewed(actor: AuthUser, id: string): Promise<void> {
   requireAdmin(actor);
   const bill = await db.billRecord.findUnique({ where: { id } });
   if (!bill) throw new AppError("NOT_FOUND", "Bill not found");
