@@ -185,6 +185,8 @@ export default function NewTask() {
             <Text style={styles.label}>Repeat</Text>
             <Choice title="Once" selected={repeat === "ONCE"} disabled={formLocked} onPress={() => setRepeat("ONCE")} />
             <Choice title="Daily" selected={repeat === "DAILY"} disabled={formLocked} onPress={() => setRepeat("DAILY")} />
+            <Choice title="Weekly" selected={repeat === "WEEKLY"} disabled={formLocked} onPress={() => setRepeat("WEEKLY")} />
+            <Choice title="Monthly" selected={repeat === "MONTHLY"} disabled={formLocked} onPress={() => setRepeat("MONTHLY")} />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Switch accessibilityLabel="Start today" value={startToday} onValueChange={setStartToday} disabled={formLocked} />

@@ -9,6 +9,9 @@ async function main() {
       { name: "Open shop", steps: [{ name: "Open shop", proofs: ["LOCATION", "QR"] }] },
       { name: "Cleaning", steps: [{ name: "Clean the shop", proofs: ["PHOTO"] }] },
       { name: "Print labels", steps: [{ name: "Print labels", proofs: ["CHECK"] }] },
+      { name: "Fire extinguisher", steps: [{ name: "Check the gauge and date", proofs: ["PHOTO"] }] },
+      { name: "Freezer", steps: [{ name: "Read the temperature", proofs: ["NUMBER"] }] },
+      { name: "Vehicle", steps: [{ name: "Check tyres, lights and fluids", proofs: ["CHECK"] }] },
     ],
     skipDuplicates: true,
   });

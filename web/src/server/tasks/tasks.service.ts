@@ -7,6 +7,7 @@ import type { AuthUser } from "@/server/auth/guard";
 import { isOnLeave } from "@/server/leave/service";
 import { notifySupervisors } from "@/server/notify/service";
 import { isOwnedFileKey } from "@/server/storage/storage";
+import { occursOn } from "./schedule";
 import { lockAssignee } from "./repo";
 
 const taskTypeSteps = { taskType: { select: { steps: true } } } satisfies Prisma.TaskInclude;
@@ -18,6 +19,8 @@ function eligibleTasks(date: string): Prisma.TaskWhereInput {
     OR: [
       { repeat: "DAILY", runs: { none: { date } } },
       { repeat: "ONCE", runs: { none: {} } },
+      // Weekly and monthly are narrowed by date in code, see occursOn.
+      { repeat: { in: ["WEEKLY", "MONTHLY"] }, runs: { none: { date } } },
     ],
   };
 }
@@ -54,14 +57,15 @@ async function materializeTask(
 
 export async function materializeRuns(date: string): Promise<number> {
   const eligible = eligibleTasks(date);
-  const tasks = await db.task.findMany({ where: eligible, select: { id: true } });
+  const tasks = await db.task.findMany({ where: eligible, select: { id: true, repeat: true, startDate: true } });
   let created = 0;
-  for (const { id } of tasks) {
+  for (const { id, repeat, startDate } of tasks) {
+    if (!occursOn({ repeat, startDate }, date)) continue;
     created += await db.$transaction(async (tx) => {
       // A unique date alone cannot stop two schedulers from creating a one-off on different dates.
       await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${id} FOR UPDATE`;
       const task = await tx.task.findFirst({ where: { id, ...eligible }, include: taskTypeSteps });
-      if (!task) return 0;
+      if (!task || !occursOn(task, date)) return 0;
       const assignee = task.assigneeId ? await lockAssignee(tx, task.assigneeId) : null;
       await materializeTask(tx, task, task.taskType.steps, date, assignee);
       return 1;
