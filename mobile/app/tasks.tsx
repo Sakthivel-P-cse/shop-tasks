@@ -1,8 +1,9 @@
-import type { PublicRun } from "@shop/shared";
+import type { Me, PublicRun } from "@shop/shared";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { api } from "../lib/auth";
+import { syncReminders } from "../lib/notifications";
 import { queue } from "../lib/offline";
 import { Button, ErrorText, messageOf, styles } from "../lib/ui";
 
@@ -24,7 +25,10 @@ export default function Tasks() {
       // Anything saved while offline goes first.
       const { dropped } = await queue.flush();
       if (dropped.length) setError(`Could not send a saved task: ${dropped[0].message}`);
-      setRuns(await api.request<PublicRun[]>("/runs"));
+      const next = await api.request<PublicRun[]>("/runs");
+      setRuns(next);
+      // Keep the phone's own alarms matching the list; a failure here must not hide the tasks.
+      await api.request<Me>("/me").then((me) => syncReminders(next, me.id)).catch(() => {});
     } catch (e) {
       setError(messageOf(e));
     } finally {

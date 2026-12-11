@@ -1,0 +1,53 @@
+name: shop-tasks-prod
+# Needs a .env.production file; see docs/deploy.md
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: shoptasks
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shop", "-d", "shoptasks"]
+      interval: 5s
+      retries: 20
+  minio:
+    build: { context: ./docker, dockerfile: minio.Dockerfile }
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${APP_ORIGIN:?}
+    volumes: [files:/data]
+  migrate:
+    build: { context: ., target: build }
+    command: npx --workspace web prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD}@postgres:5432/shoptasks
+    depends_on:
+      postgres: { condition: service_healthy }
+  web:
+    build: { context: . }
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD}@postgres:5432/shoptasks
+      S3_ENDPOINT: http://minio:9000
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+  scheduler:
+    image: curlimages/curl:8.16.0
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do curl -fsS -m 50 -X POST -H "Authorization: Bearer $$CRON_SECRET" http://web:3000/api/internal/tick || echo "tick failed"; echo; sleep 60; done'
+    depends_on: [web]
+volumes:
+  pgdata:
+  files:

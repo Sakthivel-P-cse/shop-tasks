@@ -4,12 +4,16 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text } from "react-native";
 import { api, signOut } from "../lib/auth";
+import { isLockOn, setLock } from "../lib/lock";
+import { cancelReminders, setUpNotifications } from "../lib/notifications";
 import { Button, ErrorText, messageOf, styles } from "../lib/ui";
 
 export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
   const [site, setSite] = useState("");
   const [error, setError] = useState("");
+  const [lockOn, setLockOn] = useState(false);
+  const [noAlerts, setNoAlerts] = useState(false);
   const [notifications, setNotifications] = useState<{ id: string; title: string; body: string }[]>([]);
 
   const load = useCallback(async () => {
@@ -21,6 +25,8 @@ export default function Home() {
         return;
       }
       setMe(next);
+      void isLockOn().then(setLockOn);
+      void setUpNotifications().then((ok) => setNoAlerts(!ok)).catch(() => {});
       setSite(next.siteId ? (await api.request<{ name: string }>(`/sites/${next.siteId}`)).name : "All sites");
       setNotifications((await api.request<typeof notifications>("/notifications")).slice(0, 5));
     } catch (e) {
@@ -36,6 +42,7 @@ export default function Home() {
   );
 
   async function logout() {
+    await cancelReminders().catch(() => {});
     await signOut();
     router.replace("/login");
   }
@@ -55,6 +62,7 @@ export default function Home() {
           {me.role !== "ADMIN" && <Button title="Leave" onPress={() => router.push("/leave")} />}
           {me.role !== "STAFF" && (
             <>
+              <Button title="Team today" onPress={() => router.push("/team")} />
               <Button title="New task" onPress={() => router.push("/new-task")} />
               <Button title="Review submissions" onPress={() => router.push("/review")} />
             </>
@@ -65,6 +73,11 @@ export default function Home() {
               <Text style={styles.label}>{notification.title}</Text>{"\n"}{notification.body}
             </Text>
           ))}
+          {noAlerts && <Text style={styles.text}>Notifications are off, so reminders will not ring. Turn them on in your phone settings.</Text>}
+          <Button
+            title={lockOn ? "Turn off fingerprint lock" : "Lock app with fingerprint"}
+            onPress={() => setLock(!lockOn).then(() => setLockOn(!lockOn)).catch((e) => setError(messageOf(e)))}
+          />
           <Button title="Log out" onPress={logout} />
         </>
       ) : (

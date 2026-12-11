@@ -72,6 +72,17 @@ export default function BoardPage() {
     }
   }
 
+  async function nudge(run: PublicRun) {
+    setError("");
+    setResult("");
+    try {
+      await post(`/runs/${run.id}/nudge`);
+      setResult(`Reminded ${run.assignee?.name ?? "them"} about ${run.task.title}.`);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  }
+
   const groups = new Map<string | null, PublicRun[]>();
   const runs = board?.date === date ? board.runs : undefined;
   for (const run of runs ?? []) {
@@ -143,6 +154,11 @@ export default function BoardPage() {
                       {" · "}<span className="capitalize">{run.status.replaceAll("_", " ").toLowerCase()}</span>
                     </p>
                     {run.reason && <p className="text-slate-700">{run.reason}</p>}
+                    {run.assigneeId && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
+                      <button className="btn-light" type="button" onClick={() => nudge(run)}>
+                        Nudge
+                      </button>
+                    )}
                     {canReassign && eligible.length > 0 && ["PENDING", "IN_PROGRESS", "OVERDUE"].includes(run.status) && (
                       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => reassign(e, run)}>
                         <Field label={`Reassign ${run.task.title} to`}>

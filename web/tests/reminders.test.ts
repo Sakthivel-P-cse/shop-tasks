@@ -6,7 +6,7 @@ import { sendDailySummary } from "@/server/jobs/daily-summary";
 import { markOverdue } from "@/server/jobs/overdue";
 import { sendReminders } from "@/server/jobs/reminders";
 import { checkPushReceipts, deliverNotifications } from "@/server/notify/deliver";
-import type { PushSender } from "@/server/notify/push";
+import type { PushMessage, PushSender } from "@/server/notify/push";
 import { nudge } from "@/server/tasks/nudge";
 import { submitRun } from "@/server/tasks/runs.service";
 import { createTask } from "@/server/tasks/tasks.service";
@@ -35,7 +35,7 @@ const checkInStaff = () =>
 const giveToken = (userId: string, token = "ExponentPushToken[abc]") =>
   db.device.upsert({ where: { userId }, create: { userId, deviceId: `d-${userId}`, pushToken: token }, update: { pushToken: token } });
 const fakeSender = (over: Partial<PushSender> = {}): PushSender => ({
-  send: vi.fn(async (m) => m.map((_, i) => ({ ok: true, ticketId: `t${i}` }))),
+  send: vi.fn(async (m: PushMessage[]) => m.map((_, i) => ({ ok: true, ticketId: `t${i}` }))),
   receipts: vi.fn(async () => ({})),
   ...over,
 });
