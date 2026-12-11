@@ -23,9 +23,17 @@ enum Client {
   MOBILE
 }
 
+enum AssignMode {
+  PERSON
+  SITE_OPEN
+  AUTO
+}
+
 enum TaskRepeat {
   ONCE
   DAILY
+  WEEKLY
+  MONTHLY
 }
 
 enum RunStatus {
@@ -45,19 +53,23 @@ enum LeaveStatus {
 }
 
 model Site {
-  id      String    @id @default(uuid())
-  name    String    @unique
-  kind    SiteKind
-  lat     Float
-  lng     Float
-  radiusM Int       @default(100)
-  active  Boolean   @default(true)
-  users   User[]
-  tasks   Task[]
-  runs    TaskRun[]
-  shifts  Shift[]
-  tickets Ticket[]
-  bills   BillRecord[]
+  id               String            @id @default(uuid())
+  name             String            @unique
+  kind             SiteKind
+  lat              Float
+  lng              Float
+  radiusM          Int               @default(100)
+  active           Boolean           @default(true)
+  users            User[]
+  tasks            Task[]
+  runs             TaskRun[]
+  shifts           Shift[]
+  tickets          Ticket[]
+  transfersOut     Transfer[]        @relation("TransferFrom")
+  transfersIn      Transfer[]        @relation("TransferTo")
+  triggerRules     TriggerRule[]
+  spotCheckSetting SpotCheckSetting?
+  bills            BillRecord[]
 }
 
 model User {
@@ -95,6 +107,11 @@ model User {
   billingUserId      String?         @unique
   bills              BillRecord[]    @relation("BillUser")
   billsReviewed      BillRecord[]    @relation("BillReviewer")
+  badges             Badge[]
+  kudosReceived      PointEntry[]    @relation("KudosReceived")
+  kudosGiven         PointEntry[]    @relation("KudosGiven")
+  redemptions        Redemption[]    @relation("Redeemer")
+  decidedRedemptions Redemption[]    @relation("RedemptionDecider")
 }
 
 model Device {
@@ -131,12 +148,13 @@ model AuditLog {
 }
 
 model TaskType {
-  id            String  @id @default(uuid())
-  name          String  @unique
+  id            String        @id @default(uuid())
+  name          String        @unique
   steps         Json
-  trackLocation Boolean @default(false)
-  active        Boolean @default(true)
+  trackLocation Boolean       @default(false)
+  active        Boolean       @default(true)
   tasks         Task[]
+  triggerRules  TriggerRule[]
 }
 
 model Task {
@@ -149,8 +167,11 @@ model Task {
   site              Site       @relation(fields: [siteId], references: [id])
   assigneeId        String?
   assignee          User?      @relation("TaskAssignee", fields: [assigneeId], references: [id])
-  createdById       String
-  createdBy         User       @relation("TaskCreator", fields: [createdById], references: [id])
+  /**
+   * Empty for tasks the system makes (an event or a spot check).
+   */
+  createdById       String?
+  createdBy         User?      @relation("TaskCreator", fields: [createdById], references: [id])
   deadlineTime      String
   repeat            TaskRepeat
   startDate         String
@@ -158,6 +179,11 @@ model Task {
   voiceNoteKey      String?
   targetLat         Float?
   targetLng         Float?
+  address           String?
+  customerPhone     String?
+  cashDue           Float?
+  expectedCode      String?
+  assignMode        AssignMode @default(PERSON)
   active            Boolean    @default(true)
   runs              TaskRun[]
 
@@ -177,6 +203,17 @@ model TaskRun {
   steps         Json
   dueAt         DateTime
   status        RunStatus      @default(PENDING)
+  /**
+   * Steps finished so far. The next step to submit has this index.
+   */
+  stepsDone     Int            @default(0)
+  flagReason    String?
+  /**
+   * When the run was last given to someone, and when that person accepted it (automatic tasks).
+   */
+  assignedAt    DateTime?
+  acceptedAt    DateTime?
+  tries         Int            @default(0)
   submittedAt   DateTime?
   reviewedById  String?
   reviewedBy    User?          @relation("RunReviewer", fields: [reviewedById], references: [id])
@@ -187,6 +224,8 @@ model TaskRun {
   rejectedAt    DateTime?
   tickets       Ticket[]
   notifications Notification[]
+  deliveryOtp   DeliveryOtp?
+  positions     Position[]
   submissions   Submission[]
   proofs        Proof[]
   attempts      ProofAttempt[]
@@ -275,6 +314,75 @@ model Proof {
 
   @@index([runId])
   @@index([createdAt])
+}
+
+/**
+ * The customer's code for one delivery. Only its keyed hash is kept.
+ */
+model DeliveryOtp {
+  id        String    @id @default(uuid())
+  runId     String    @unique
+  run       TaskRun   @relation(fields: [runId], references: [id])
+  hash      String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  sends     Int       @default(0)
+  sentAt    DateTime
+  usedAt    DateTime?
+}
+
+/**
+ * Where the delivery person was. Sent every 30 seconds while the delivery screen is open.
+ */
+model Position {
+  id        String   @id @default(uuid())
+  runId     String
+  run       TaskRun  @relation(fields: [runId], references: [id])
+  lat       Float
+  lng       Float
+  accuracyM Float
+  at        DateTime @default(now())
+
+  @@index([runId, at])
+  @@index([at])
+}
+
+/**
+ * Random surprise checks at a site. Off by default.
+ */
+model SpotCheckSetting {
+  id      String  @id @default(uuid())
+  siteId  String  @unique
+  site    Site    @relation(fields: [siteId], references: [id])
+  enabled Boolean @default(false)
+  perWeek Int     @default(2)
+  minutes Int     @default(15)
+}
+
+/**
+ * When `event` happens at `siteId`, make one automatic task of this type.
+ */
+model TriggerRule {
+  id           String   @id @default(uuid())
+  event        String
+  siteId       String
+  site         Site     @relation(fields: [siteId], references: [id])
+  taskTypeId   String
+  taskType     TaskType @relation(fields: [taskTypeId], references: [id])
+  title        String
+  dueInMinutes Int
+  active       Boolean  @default(true)
+
+  @@index([event, siteId])
+}
+
+/**
+ * One row per (rule, event key), so an event that arrives twice makes one task.
+ */
+model TriggeredEvent {
+  id  String   @id @default(uuid())
+  key String   @unique
+  at  DateTime @default(now())
 }
 
 model ProofAttempt {
@@ -410,7 +518,9 @@ model WebhookDelivery {
   eventId   String
   body      String
   attempts  Int       @default(0)
-  /** When the next try is due. Null once we have given up. */
+  /**
+   * When the next try is due. Null once we have given up.
+   */
   nextAt    DateTime?
   doneAt    DateTime?
   createdAt DateTime  @default(now())
@@ -425,24 +535,142 @@ enum BillType {
   REFUND
 }
 
-/** A bill copied from the billing system. We never write back to it. Money is in paise. */
+/**
+ * A bill copied from the billing system. We never write back to it. Money is in paise.
+ */
 model BillRecord {
-  id            String    @id @default(uuid())
-  externalId    String    @unique
+  id            String   @id @default(uuid())
+  externalId    String   @unique
   siteId        String
-  site          Site      @relation(fields: [siteId], references: [id])
+  site          Site     @relation(fields: [siteId], references: [id])
   billingUserId String
   userId        String?
-  user          User?     @relation("BillUser", fields: [userId], references: [id])
+  user          User?    @relation("BillUser", fields: [userId], references: [id])
   amountPaise   Int
   discountPaise Int
   type          BillType
   billedAt      DateTime
   flags         String[]
   reviewedById  String?
-  reviewedBy    User?     @relation("BillReviewer", fields: [reviewedById], references: [id])
-  createdAt     DateTime  @default(now())
+  reviewedBy    User?    @relation("BillReviewer", fields: [reviewedById], references: [id])
+  createdAt     DateTime @default(now())
 
   @@index([billingUserId, userId])
   @@index([billedAt])
+}
+
+enum TransferStatus {
+  PENDING
+  DISPATCHED
+  RECEIVED
+  MISMATCH
+}
+
+/**
+ * Stock sent from one site to another. The receiving site never sees `sent` until it has counted.
+ */
+model Transfer {
+  id            String         @id @default(uuid())
+  fromSiteId    String
+  fromSite      Site           @relation("TransferFrom", fields: [fromSiteId], references: [id])
+  toSiteId      String
+  toSite        Site           @relation("TransferTo", fields: [toSiteId], references: [id])
+  status        TransferStatus @default(PENDING)
+  createdById   String
+  dispatchRunId String?        @unique
+  receiveRunId  String?        @unique
+  receivedById  String?
+  receivedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  items         TransferItem[]
+
+  @@index([toSiteId, status])
+  @@index([fromSiteId])
+}
+
+model TransferItem {
+  id         String   @id @default(uuid())
+  transferId String
+  transfer   Transfer @relation(fields: [transferId], references: [id])
+  code       String
+  name       String
+  sent       Int
+  received   Int?
+
+  @@unique([transferId, code])
+}
+
+enum BadgeKind {
+  STREAK_7
+  STREAK_30
+  ONTIME_100
+}
+
+enum RedemptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Badge {
+  id       String    @id @default(uuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id])
+  kind     BadgeKind
+  earnedAt DateTime  @default(now())
+
+  @@unique([userId, kind])
+}
+
+model Challenge {
+  id            String @id @default(uuid())
+  name          String
+  startDate     String
+  endDate       String
+  targetPercent Int
+}
+
+enum PointSource {
+  KUDOS
+}
+
+/**
+ * Kudos only. Task points are calculated from task runs, never stored.
+ */
+model PointEntry {
+  id      String      @id @default(uuid())
+  userId  String
+  user    User        @relation("KudosReceived", fields: [userId], references: [id])
+  source  PointSource @default(KUDOS)
+  points  Int
+  message String
+  byId    String
+  by      User        @relation("KudosGiven", fields: [byId], references: [id])
+  at      DateTime    @default(now())
+
+  @@index([byId, at])
+  @@index([userId])
+}
+
+model Reward {
+  id          String       @id @default(uuid())
+  name        String
+  cost        Int
+  active      Boolean      @default(true)
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id          String           @id @default(uuid())
+  userId      String
+  user        User             @relation("Redeemer", fields: [userId], references: [id])
+  rewardId    String
+  reward      Reward           @relation(fields: [rewardId], references: [id])
+  cost        Int
+  status      RedemptionStatus @default(PENDING)
+  decidedById String?
+  decidedBy   User?            @relation("RedemptionDecider", fields: [decidedById], references: [id])
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, status])
 }

@@ -30,6 +30,8 @@ export default function NewTask() {
   const [taskTypeId, setTaskTypeId] = useState("");
   const [siteId, setSiteId] = useState("");
   const [assigneeId, setAssigneeId] = useState<string | null>(null);
+  // Automatic: the checked-in person with the fewest open tasks takes it. No assignee is named in advance.
+  const [automatic, setAutomatic] = useState(false);
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [deadlineTime, setDeadlineTime] = useState("23:00");
@@ -107,7 +109,17 @@ export default function NewTask() {
       setError("Choose a task type and site.");
       return;
     }
-    const input = taskCreateSchema.safeParse({ taskTypeId, siteId, assigneeId, title, details, deadlineTime, repeat, startToday });
+    const input = taskCreateSchema.safeParse({
+      taskTypeId,
+      siteId,
+      assigneeId: automatic ? null : assigneeId,
+      assignMode: automatic ? "AUTO" : undefined,
+      title,
+      details,
+      deadlineTime,
+      repeat,
+      startToday,
+    });
     if (!input.success) {
       setError(input.error.issues[0].message);
       return;
@@ -166,7 +178,10 @@ export default function NewTask() {
             {choices.sites.length === 0 && <Text style={styles.text}>No active sites.</Text>}
             {choices.sites.map((site) => (
               <Choice key={site.id} title={site.name} selected={siteId === site.id} disabled={formLocked} onPress={() => {
-                if (siteId !== site.id) setAssigneeId(null);
+                if (siteId !== site.id) {
+                  setAssigneeId(null);
+                  setAutomatic(false);
+                }
                 setSiteId(site.id);
               }} />
             ))}
@@ -174,9 +189,10 @@ export default function NewTask() {
           {siteId ? (
             <View style={styles.field} accessibilityRole="radiogroup">
               <Text style={styles.label}>Assignee</Text>
-              <Choice title="Open to the site" selected={assigneeId === null} disabled={formLocked} onPress={() => setAssigneeId(null)} />
+              <Choice title="Open to the site" selected={assigneeId === null && !automatic} disabled={formLocked} onPress={() => { setAssigneeId(null); setAutomatic(false); }} />
+              <Choice title="Automatic (fewest open tasks)" selected={automatic} disabled={formLocked} onPress={() => { setAssigneeId(null); setAutomatic(true); }} />
               {assignees?.map((user) => (
-                <Choice key={user.id} title={user.name} selected={assigneeId === user.id} disabled={formLocked} onPress={() => setAssigneeId(user.id)} />
+                <Choice key={user.id} title={user.name} selected={assigneeId === user.id} disabled={formLocked} onPress={() => { setAutomatic(false); setAssigneeId(user.id); }} />
               ))}
             </View>
           ) : null}
@@ -185,6 +201,8 @@ export default function NewTask() {
             <Text style={styles.label}>Repeat</Text>
             <Choice title="Once" selected={repeat === "ONCE"} disabled={formLocked} onPress={() => setRepeat("ONCE")} />
             <Choice title="Daily" selected={repeat === "DAILY"} disabled={formLocked} onPress={() => setRepeat("DAILY")} />
+            <Choice title="Weekly" selected={repeat === "WEEKLY"} disabled={formLocked} onPress={() => setRepeat("WEEKLY")} />
+            <Choice title="Monthly" selected={repeat === "MONTHLY"} disabled={formLocked} onPress={() => setRepeat("MONTHLY")} />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Switch accessibilityLabel="Start today" value={startToday} onValueChange={setStartToday} disabled={formLocked} />

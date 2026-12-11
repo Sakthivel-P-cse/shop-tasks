@@ -19,6 +19,9 @@ export const publicRunSelect = {
   siteId: true,
   assigneeId: true,
   steps: true,
+  stepsDone: true,
+  flagReason: true,
+  acceptedAt: true,
   dueAt: true,
   status: true,
   submittedAt: true,
@@ -26,19 +29,38 @@ export const publicRunSelect = {
   reason: true,
   site: { select: { id: true, name: true } },
   assignee: { select: { id: true, name: true, phone: true, siteId: true } },
-  task: { select: { id: true, title: true, details: true, referencePhotoKey: true, voiceNoteKey: true } },
+  task: {
+    select: {
+      id: true,
+      title: true,
+      details: true,
+      referencePhotoKey: true,
+      voiceNoteKey: true,
+      address: true,
+      cashDue: true,
+      customerPhone: true,
+      assignMode: true,
+      createdById: true,
+    },
+  },
 } satisfies Prisma.TaskRunSelect;
 
 export function toPublicRun(run: Prisma.TaskRunGetPayload<{ select: typeof publicRunSelect }>): PublicRun {
-  const { referencePhotoKey, voiceNoteKey, ...task } = run.task;
-  const { assignee } = run;
+  const { referencePhotoKey, voiceNoteKey, assignMode, createdById, ...task } = run.task;
+  const { assignee, acceptedAt, ...rest } = run;
   return {
-    ...run,
+    ...rest,
     steps: run.steps as PublicRun["steps"],
     dueAt: run.dueAt.toISOString(),
     submittedAt: run.submittedAt?.toISOString() ?? null,
     reviewedAt: run.reviewedAt?.toISOString() ?? null,
+    needsAccept: assignMode === "AUTO" && run.assigneeId !== null && acceptedAt === null,
     assignee: assignee?.siteId === run.siteId ? { id: assignee.id, name: assignee.name, phone: assignee.phone } : null,
-    task: { ...task, hasReferencePhoto: referencePhotoKey !== null, hasVoiceNote: voiceNoteKey !== null },
+    task: {
+      ...task,
+      hasReferencePhoto: referencePhotoKey !== null,
+      hasVoiceNote: voiceNoteKey !== null,
+      automatic: createdById === null,
+    },
   };
 }

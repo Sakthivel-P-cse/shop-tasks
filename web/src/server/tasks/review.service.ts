@@ -40,6 +40,8 @@ async function reviewRun(
     const allowed = status === "EXCUSED" ? [...OPEN_RUN_STATUSES, "FAILED", "SUBMITTED"] : ["SUBMITTED"];
     if (!allowed.includes(run.status)) throw new AppError("CONFLICT", "This run cannot be reviewed in its current status");
 
+    // A rejected delivery is done again from the start: a new code, a new count of attempts, no old cash flag.
+    if (status === "PENDING") await tx.deliveryOtp.deleteMany({ where: { runId } });
     const [updated] = await tx.taskRun.updateManyAndReturn({
       where: { id: runId, siteId: run.siteId, assigneeId: run.assigneeId, status: run.status, submittedAt: run.submittedAt },
       data: {
@@ -47,7 +49,14 @@ async function reviewRun(
         reviewedById: actor.id,
         reviewedAt: now,
         reason: parsed.data,
-        ...(status === "PENDING" && { submittedAt: null, escalatedAt: null, rejectedById: actor.id, rejectedAt: now }),
+        ...(status === "PENDING" && {
+          submittedAt: null,
+          escalatedAt: null,
+          stepsDone: 0,
+          flagReason: null,
+          rejectedById: actor.id,
+          rejectedAt: now,
+        }),
       },
       select: publicRunSelect,
     });

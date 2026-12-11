@@ -45,7 +45,10 @@ export async function reportProblem(
 export async function disputeRejection(actor: AuthUser, runId: string, text: string, now: Date): Promise<PublicTicket> {
   const { description } = disputeSchema.parse({ description: text });
   const run = await ownRun(actor, runId);
-  if (!run.rejectedById) throw new AppError("CONFLICT", "This task was not rejected");
+  // Only while it is still waiting to be redone; once sent again the rejection is history.
+  if (!run.rejectedById || !OPEN_RUN_STATUSES.includes(run.status)) {
+    throw new AppError("CONFLICT", "This task is not rejected");
+  }
   return db.$transaction(async (tx) => {
     // Lock the run so two taps cannot open two disputes.
     await tx.$queryRaw`SELECT id FROM "TaskRun" WHERE id = ${runId} FOR NO KEY UPDATE`;

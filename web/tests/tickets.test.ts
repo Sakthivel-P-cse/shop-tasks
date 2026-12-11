@@ -132,3 +132,26 @@ it("a damage report needs a photo", async () => {
 it("only admins set routes", async () => {
   await expect(setRoute(manager(), { category: "HR", siteId: null, assigneeId: null })).rejects.toMatchObject({ code: "FORBIDDEN" });
 });
+
+it("a rejection cannot be disputed once the task was sent again", async () => {
+  const run = await makeRun();
+  await submitRun(staff(), run.id, now);
+  await rejectRun(admin(), run.id, "not done", now);
+  await submitRun(staff(), run.id, now);
+  await expect(disputeRejection(staff(), run.id, "late", now)).rejects.toMatchObject({ code: "CONFLICT" });
+});
+
+it("a route for a site that does not exist is refused", async () => {
+  await expect(
+    setRoute(admin(), { category: "HR", siteId: "00000000-0000-4000-8000-000000000000", assigneeId: org.managerA.user.id }),
+  ).rejects.toMatchObject({ code: "VALIDATION" });
+});
+
+it("a ticket nobody could take is picked up when a manager arrives", async () => {
+  await db.user.update({ where: { id: org.managerA.user.id }, data: { active: false } });
+  const t = await raiseTicket(staff(), base, now);
+  await escalateTickets(hours(2)); // the only admin already holds it, no manager exists
+  await db.user.update({ where: { id: org.managerA.user.id }, data: { active: true } });
+  await escalateTickets(hours(4));
+  expect((await getTicket(admin(), t.id)).assignee?.id).toBe(org.managerA.user.id);
+});

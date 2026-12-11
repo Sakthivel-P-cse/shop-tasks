@@ -56,6 +56,7 @@ export default function Review() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} enabled={!busy} />}
     >
       <Stack.Screen options={{ title: "Review submissions" }} />
+      <Text style={styles.text}>A task marked failed scores 0 unless you excuse it. Excused tasks are left out of scores.</Text>
       <ErrorText message={error} />
       {error ? <Button title="Reload submissions" onPress={load} disabled={loading || busy} /> : null}
       {runs?.length === 0 && <Text style={styles.text}>No submissions to review.</Text>}

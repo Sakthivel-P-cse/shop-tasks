@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { storage } from "@/server/storage/storage";
 
 const KEEP_DAYS = 90;
+const POSITION_KEEP_DAYS = 7;
 
 /** Deletes one stored file. A failure leaves the key in place, so the next run tries again. */
 async function remove(key: string): Promise<boolean> {
@@ -19,6 +20,7 @@ async function remove(key: string): Promise<boolean> {
  * Voice notes and reference photos go only for finished one-off tasks, because a daily task keeps using its own.
  */
 export async function deleteOldFiles(now: Date): Promise<void> {
+  await db.position.deleteMany({ where: { at: { lt: new Date(now.getTime() - POSITION_KEEP_DAYS * 86_400_000) } } });
   const cutoff = new Date(now.getTime() - KEEP_DAYS * 86_400_000);
   const proofs = await db.proof.findMany({
     where: { photoKey: { not: null }, createdAt: { lt: cutoff } },

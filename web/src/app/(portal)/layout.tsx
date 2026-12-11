@@ -47,11 +47,19 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <Link href="/tasks">New task</Link>
               <Link href="/board">Board</Link>
               <Link href="/review">Review</Link>
+              <Link href="/deliveries">Deliveries</Link>
+              <Link href="/transfers">Transfers</Link>
+              <Link href="/spot-checks">Spot checks</Link>
               <Link href="/leave">Leave</Link>
+              <Link href="/rankings">Rankings</Link>
+              <Link href="/rewards">Rewards</Link>
+              <Link href="/challenges">Challenges</Link>
+              <Link href="/tickets">Tickets</Link>
               <Link href="/export">Export</Link>
             </>
           )}
           {me.role === "ADMIN" && <Link href="/import">Import</Link>}
+          {me.role === "ADMIN" && <Link href="/automation">Automation</Link>}
           {me.role === "ADMIN" && <Link href="/api-keys">API keys</Link>}
           {me.role === "ADMIN" && <Link href="/billing">Billing</Link>}
           <span className="ml-auto text-slate-600">{me.name}</span>

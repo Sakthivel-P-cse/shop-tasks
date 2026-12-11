@@ -86,7 +86,7 @@ export default function TaskDetail() {
     }
   }
 
-  async function capture(mode: "photo" | "code", step: number) {
+  async function capture(mode: "photo" | "code" | "barcode", step: number) {
     router.push({ pathname: "/capture", params: { mode } });
     const result = await waitForCapture();
     if (result?.kind === "photo") setPhotos((p) => ({ ...p, [step]: result.uri }));
@@ -164,7 +164,25 @@ export default function TaskDetail() {
     }
   }
 
-  async function act(action: "claim" | "fail") {
+  /** "Can't do this" and disputing a rejection both open a ticket. */
+  async function raise(kind: "problem" | "dispute") {
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await api.request(`${path}/${kind}`, { method: "POST", body: JSON.stringify({ description: reason.trim() }) });
+      setReason("");
+      setShowFailure(false);
+      setNotice(kind === "problem" ? "Reported. A ticket was raised." : "Dispute sent.");
+      await load();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function act(action: "claim" | "accept" | "fail") {
     setError("");
     setBusy(true);
     try {
@@ -189,6 +207,8 @@ export default function TaskDetail() {
   const mine = me !== null && run?.assigneeId === me.id;
   const canViewFiles = me !== null && (mine || me.role !== "STAFF");
   const checkOnly = run?.steps.every((step) => step.proofs.every((proof) => proof === "CHECK"));
+  // Tasks with a customer's code are done step by step on the delivery screen.
+  const delivery = run?.steps.some((step) => step.proofs.includes("OTP")) ?? false;
 
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
@@ -200,6 +220,7 @@ export default function TaskDetail() {
           <Text style={styles.text}>{run.site.name} · {run.date} · {run.status.replaceAll("_", " ").toLowerCase()}</Text>
           {run.task.details ? <Text style={styles.text}>{run.task.details}</Text> : null}
           {run.reason ? <Text style={styles.text}>Reason: {run.reason}</Text> : null}
+          {notice ? <Text style={styles.text}>{notice}</Text> : null}
           {canViewFiles && (
             <>
               <ErrorText message={photoError} />
@@ -226,6 +247,10 @@ export default function TaskDetail() {
           {active && me?.siteId === run.siteId && run.assigneeId === null && (
             <Button title="Claim task" onPress={() => act("claim")} disabled={busy} />
           )}
+          {run.task.automatic && <Text style={styles.text}>Created automatically</Text>}
+          {mine && run.needsAccept && (
+            <Button title="Accept task" onPress={() => act("accept")} disabled={busy} />
+          )}
           {run.steps.map((step, index) => (
             <View key={`${index}-${step.name}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Text style={[styles.text, { flex: 1 }]}>{step.name} · {step.proofs.join(", ")}</Text>
@@ -239,7 +264,10 @@ export default function TaskDetail() {
               )}
             </View>
           ))}
-          {mine && active && (
+          {mine && active && delivery && (
+            <Button title="Open delivery" onPress={() => router.push({ pathname: "/delivery/[id]", params: { id: run.id } })} />
+          )}
+          {mine && active && !delivery && (
             <>
               {!checkOnly &&
                 run.steps.map((step, index) => (
@@ -251,7 +279,11 @@ export default function TaskDetail() {
                       </>
                     )}
                     {step.proofs.includes("QR") && (
-                      <Button title={codes[index] ? "Shop code scanned. Scan again" : `Scan shop code: ${step.name}`} onPress={() => capture("code", index)} disabled={busy} />
+                      <Button
+                        title={codes[index] ? "Code scanned. Scan again" : `${step.scan === "ANY" ? "Scan barcode" : "Scan shop code"}: ${step.name}`}
+                        onPress={() => capture(step.scan === "ANY" ? "barcode" : "code", index)}
+                        disabled={busy}
+                      />
                     )}
                     {step.proofs.includes("NUMBER") && (
                       <Field label={`Number: ${step.name}`} value={numbers[index] ?? ""} onChangeText={(v) => setNumbers((n) => ({ ...n, [index]: v }))} keyboardType="decimal-pad" editable={!busy} />
@@ -259,7 +291,6 @@ export default function TaskDetail() {
                     {step.proofs.includes("LOCATION") && <Text style={styles.text}>Your location is checked when you submit. Be at the right place.</Text>}
                   </View>
                 ))}
-              {notice ? <Text style={styles.text}>{notice}</Text> : null}
               <Button
                 title="Submit"
                 onPress={submitWithProof}
@@ -268,7 +299,8 @@ export default function TaskDetail() {
               {showFailure ? (
                 <>
                   <Field label="Why can't you do this task?" value={reason} onChangeText={setReason} maxLength={500} editable={!busy} multiline />
-                  <Button title="Send reason" onPress={() => act("fail")} disabled={busy || !reason.trim()} />
+                  <Button title="Send reason" onPress={() => raise("problem")} disabled={busy || !reason.trim()} />
+                  {run.reason ? <Button title="Dispute the rejection with this text" onPress={() => raise("dispute")} disabled={busy || !reason.trim()} /> : null}
                   <Button title="Cancel" onPress={() => setShowFailure(false)} disabled={busy} />
                 </>
               ) : <Button title="Can't do this" onPress={() => setShowFailure(true)} disabled={busy} />}

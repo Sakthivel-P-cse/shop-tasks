@@ -135,7 +135,7 @@ it("missing, extra or unsupported evidence is refused", async () => {
   await expect(
     send(run.id, [{ step: 0, kind: "PHOTO", photoKey: await photo() }, { step: 3, kind: "NUMBER", number: 1 }]),
   ).rejects.toMatchObject({ code: "VALIDATION" });
-  const otp = await makeRun([["OTP"]]);
+  const otp = await makeRun([["OTP"]], { customerPhone: "9876543210" });
   await expect(send(otp.id, [{ step: 0, kind: "OTP" }])).rejects.toMatchObject({ code: "VALIDATION" });
 });
 
