@@ -14,5 +14,38 @@ services:
       test: ["CMD", "pg_isready", "-U", "shop", "-d", "shoptasks_test"]
       interval: 2s
       retries: 30
+  minio:
+    image: shop-tasks-minio:local
+    build:
+      context: ./docker
+      dockerfile: minio.Dockerfile
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-shopfiles}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-shopfiles-local-only}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    ports: ["${MINIO_PUBLISH_ADDRESS:-127.0.0.1}:9000:9000"]
+    volumes:
+      - files:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      retries: 30
+  minio-init:
+    image: shop-tasks-minio:local
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-shopfiles}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-shopfiles-local-only}
+      S3_BUCKET: ${S3_BUCKET:-shop-tasks-private}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set local http://minio:9000 "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY"
+        mc mb --ignore-existing "local/$$S3_BUCKET"
+        mc anonymous set none "local/$$S3_BUCKET"
 volumes:
   pgdata:
+  files:

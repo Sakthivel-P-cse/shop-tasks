@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { importSites, importUsers } from "@/server/import/service";
+import { importSites, importTasks, importUsers } from "@/server/import/service";
+import { createTaskType } from "@/server/tasks/types.service";
 import { actor, makeOrg, makeUser, resetDb } from "./helpers";
 
 let org: Awaited<ReturnType<typeof makeOrg>>;
@@ -57,4 +58,34 @@ it("rejects a file with no rows or wrong columns", async () => {
 
 it("only admin can import", async () => {
   await expect(importSites(actor(org.managerA.user), "")).rejects.toMatchObject({ code: "FORBIDDEN" });
+});
+
+const tasksHeader = "title,details,taskType,site,assigneePhone,deadline,repeat";
+const importTime = new Date("2026-01-01T19:00:00Z");
+
+it("imports assigned and open tasks starting the next Indian day", async () => {
+  await createTaskType(admin(), { name: "Labels", steps: [{ name: "Print", proofs: ["CHECK"] }] });
+  const csv = `${tasksHeader}\nLabels,Print barcodes,Labels,Shop A,${org.staffA.user.phone},23:00,DAILY\nBoxes,,Labels,Shop A,,23:00,ONCE`;
+
+  expect(await importTasks(admin(), csv, importTime)).toEqual({ created: 2 });
+  expect(await db.task.findMany({ orderBy: { title: "asc" } })).toMatchObject([
+    { title: "Boxes", startDate: "2026-01-03", assigneeId: null },
+    { title: "Labels", startDate: "2026-01-03", assigneeId: org.staffA.user.id },
+  ]);
+});
+
+it("reports each bad task row and creates nothing", async () => {
+  await createTaskType(admin(), { name: "Labels", steps: [{ name: "Print", proofs: ["CHECK"] }] });
+  const csv = [
+    tasksHeader,
+    "Valid,,Labels,Shop A,,23:00,DAILY",
+    `Wrong site,,Labels,Shop A,${org.staffB.user.phone},23:00,DAILY`,
+    "Unknown type,,Missing,Shop A,,23:00,ONCE",
+    "Bad deadline,,Labels,Shop A,,25:00,ONCE",
+  ].join("\n");
+
+  await expect(importTasks(admin(), csv, importTime)).rejects.toMatchObject({
+    code: "VALIDATION", details: [3, 4, 5].map((row) => expect.objectContaining({ row })),
+  });
+  expect(await db.task.count()).toBe(0);
 });

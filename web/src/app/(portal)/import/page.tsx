@@ -66,6 +66,7 @@ export default function ImportPage() {
           <select name="kind" className="input">
             <option value="sites">Sites: name, kind, lat, lng, radiusM</option>
             <option value="users">People: name, phone, role, site, jobTitle</option>
+            <option value="tasks">Tasks: title, details, taskType, site, assigneePhone, deadline, repeat</option>
           </select>
         </Field>
         <Field label="CSV file">

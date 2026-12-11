@@ -4,8 +4,16 @@ import { db } from "@/lib/db";
 import { hashPassword } from "@/server/auth/password";
 
 async function main() {
+  await db.taskType.createMany({
+    data: [
+      { name: "Open shop", steps: [{ name: "Open shop", proofs: ["LOCATION", "QR"] }] },
+      { name: "Cleaning", steps: [{ name: "Clean the shop", proofs: ["PHOTO"] }] },
+      { name: "Print labels", steps: [{ name: "Print labels", proofs: ["CHECK"] }] },
+    ],
+    skipDuplicates: true,
+  });
   if (await db.user.findFirst({ where: { role: "ADMIN", active: true } })) {
-    process.stdout.write("An admin already exists; nothing to do.\n");
+    process.stdout.write("An admin already exists.\n");
     return;
   }
   const name = process.env.SEED_ADMIN_NAME;
