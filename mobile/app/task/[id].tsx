@@ -189,6 +189,8 @@ export default function TaskDetail() {
   const mine = me !== null && run?.assigneeId === me.id;
   const canViewFiles = me !== null && (mine || me.role !== "STAFF");
   const checkOnly = run?.steps.every((step) => step.proofs.every((proof) => proof === "CHECK"));
+  // Tasks with a customer's code are done step by step on the delivery screen.
+  const delivery = run?.steps.some((step) => step.proofs.includes("OTP")) ?? false;
 
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
@@ -239,7 +241,10 @@ export default function TaskDetail() {
               )}
             </View>
           ))}
-          {mine && active && (
+          {mine && active && delivery && (
+            <Button title="Open delivery" onPress={() => router.push({ pathname: "/delivery/[id]", params: { id: run.id } })} />
+          )}
+          {mine && active && !delivery && (
             <>
               {!checkOnly &&
                 run.steps.map((step, index) => (

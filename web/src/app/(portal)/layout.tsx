@@ -47,6 +47,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <Link href="/tasks">New task</Link>
               <Link href="/board">Board</Link>
               <Link href="/review">Review</Link>
+              <Link href="/deliveries">Deliveries</Link>
               <Link href="/leave">Leave</Link>
             </>
           )}

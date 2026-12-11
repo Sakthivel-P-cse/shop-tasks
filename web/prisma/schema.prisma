@@ -193,6 +193,7 @@ model TaskRun {
   tickets       Ticket[]
   notifications Notification[]
   deliveryOtp   DeliveryOtp?
+  positions     Position[]
   submissions   Submission[]
   proofs        Proof[]
   attempts      ProofAttempt[]
@@ -294,6 +295,20 @@ model DeliveryOtp {
   sends     Int       @default(0)
   sentAt    DateTime
   usedAt    DateTime?
+}
+
+/** Where the delivery person was. Sent every 30 seconds while the delivery screen is open. */
+model Position {
+  id        String   @id @default(uuid())
+  runId     String
+  run       TaskRun  @relation(fields: [runId], references: [id])
+  lat       Float
+  lng       Float
+  accuracyM Float
+  at        DateTime @default(now())
+
+  @@index([runId, at])
+  @@index([at])
 }
 
 model ProofAttempt {

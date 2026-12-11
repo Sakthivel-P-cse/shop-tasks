@@ -113,6 +113,10 @@ export const readingSchema = z.object({
   mocked: z.boolean(),
 });
 
+/** What the delivery screen sends while it is open. */
+export const positionSchema = readingSchema.pick({ lat: true, lng: true, accuracyM: true });
+export type Position = z.infer<typeof positionSchema>;
+
 export const evidenceSchema = z.object({
   step: z.number().int().min(0).max(9),
   kind: proofKindSchema,
