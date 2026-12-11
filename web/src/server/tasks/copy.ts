@@ -1,4 +1,4 @@
-import { addDays, istDate, istDateTime } from "@shop/shared";
+import { addDays, istDate, istDateTime, type Step } from "@shop/shared";
 import type { TaskRepeat } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -22,7 +22,7 @@ function firstDay(task: { repeat: TaskRepeat; startDate: string; deadlineTime: s
 
 /**
  * Gives a branch the repeating tasks of another, such as its opening checklist.
- * A task whose title the branch already has is skipped.
+ * A task whose title the branch already has is skipped, and so are deliveries.
  */
 export async function copyTasks(actor: AuthUser, fromSiteId: string, toSiteId: string, now: Date): Promise<{ copied: number }> {
   requireAdmin(actor);
@@ -38,14 +38,15 @@ export async function copyTasks(actor: AuthUser, fromSiteId: string, toSiteId: s
       where: { siteId: fromSiteId, active: true, repeat: { not: "ONCE" }, createdById: { not: null } },
       select: {
         taskTypeId: true, title: true, details: true, deadlineTime: true, repeat: true, startDate: true,
-        referencePhotoKey: true, voiceNoteKey: true, expectedCode: true, assignMode: true,
+        referencePhotoKey: true, voiceNoteKey: true, expectedCode: true, assignMode: true, taskType: { select: { steps: true } },
       },
     });
     // People and places belong to the old branch, so they are not copied.
     const { count } = await tx.task.createMany({
       data: source
         .filter((t) => !have.has(t.title))
-        .map((t) => ({ ...t, startDate: firstDay(t, now), siteId: toSiteId, createdById: actor.id })),
+        // A delivery needs a customer phone, which belongs to the old branch's customer.
+        .flatMap(({ taskType, ...t }) => (taskType.steps as Step[]).some((s) => s.proofs.includes("OTP")) ? [] : [{ ...t, startDate: firstDay(t, now), siteId: toSiteId, createdById: actor.id }]),
     });
     await audit({ actorId: actor.id, action: "TASKS_COPIED", target: toSiteId }, tx);
     return { copied: count };

@@ -74,3 +74,12 @@ it("a monthly task keeps its day of the month", async () => {
   await copy();
   expect((await atB())[0].startDate).toBe("2026-02-05");
 });
+
+it("leaves out delivery tasks, which cannot be finished without a customer phone", async () => {
+  await task("Open shop", "DAILY");
+  await task("Daily delivery", "DAILY");
+  const delivery = await db.task.findFirstOrThrow({ where: { title: "Daily delivery" } });
+  await db.taskType.update({ where: { id: delivery.taskTypeId }, data: { steps: [{ name: "Hand over", proofs: ["OTP"] }] } });
+  expect(await copy()).toEqual({ copied: 1 });
+  expect((await atB()).map((t) => t.title)).toEqual(["Open shop"]);
+});

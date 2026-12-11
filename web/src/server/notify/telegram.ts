@@ -28,12 +28,20 @@ function configured(): TelegramSend | null {
 /** Posts new alerts to the managers' Telegram group. */
 export async function sendTelegramAlerts(now: Date, send: TelegramSend | null = configured()): Promise<void> {
   if (!send) return;
-  const waiting = await db.notification.findMany({
+  const found = await db.notification.findMany({
     where: { telegramAt: null, kind: { in: ALERTS }, createdAt: { gt: new Date(now.getTime() - FRESH_MS) } },
-    select: { id: true, kind: true, title: true, body: true, runId: true },
+    select: { id: true },
     orderBy: { createdAt: "asc" },
     take: 1000,
   });
+  // Claim before building the messages, so two schedulers cannot both send an alert.
+  // ponytail: a crash before sending drops the claimed alerts; claim with an expiry if that ever matters.
+  const waiting = await db.notification.updateManyAndReturn({
+    where: { id: { in: found.map((n) => n.id) }, telegramAt: null },
+    data: { telegramAt: now },
+    select: { id: true, kind: true, title: true, body: true, runId: true, createdAt: true },
+  });
+  waiting.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   // Each manager has their own copy of an alert; the group needs it once.
   const alerts = new Map<string, { text: string; ids: string[] }>();
   for (const n of waiting) {
@@ -51,15 +59,13 @@ export async function sendTelegramAlerts(now: Date, send: TelegramSend | null = 
       last.ids.push(...alert.ids);
     } else messages.push({ text, ids: [...alert.ids] });
   }
-  for (const { text, ids } of messages) {
-    // Claim before sending, so two schedulers cannot both send it.
-    const { count } = await db.notification.updateMany({ where: { id: { in: ids }, telegramAt: null }, data: { telegramAt: now } });
-    if (!count) continue;
+  for (const [i, { text }] of messages.entries()) {
     try {
       await send(text);
     } catch {
-      // Telegram is down or refusing: put it back and try on the next run.
-      await db.notification.updateMany({ where: { id: { in: ids } }, data: { telegramAt: null } });
+      // Telegram is down or refusing: put back what was not sent and try on the next run.
+      const unsent = messages.slice(i).flatMap((m) => m.ids);
+      await db.notification.updateMany({ where: { id: { in: unsent } }, data: { telegramAt: null } });
       return;
     }
   }

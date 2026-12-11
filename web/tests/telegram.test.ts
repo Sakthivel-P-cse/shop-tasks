@@ -1,5 +1,6 @@
-import { afterAll, beforeEach, expect, it } from "vitest";
+import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
+import { escalateTickets } from "@/server/jobs/ticket-escalation";
 import { sendTelegramAlerts } from "@/server/notify/telegram";
 import { actor, makeOrg, makeUser, resetDb } from "./helpers";
 
@@ -62,4 +63,31 @@ it("puts a rush of alerts into a few messages that Telegram will accept", async 
   expect(box.sent.length).toBeLessThanOrEqual(4);
   expect(box.sent.every((m) => m.length <= 4096)).toBe(true);
   expect(box.sent.join("\n")).toContain("Task 199 ");
+});
+
+it("never posts an HR complaint to the group", async () => {
+  await db.ticket.create({
+    data: { raisedById: org.staffA.user.id, siteId: org.siteA.id, category: "HR", priority: "MEDIUM", description: "Private complaint", dueAt: now },
+  });
+  await escalateTickets(now);
+  expect(await db.notification.count({ where: { body: "Private complaint" } })).toBe(1);
+  const box = outbox();
+  await sendTelegramAlerts(now, box.send);
+  expect(box.sent).toEqual([]);
+});
+
+it("does not repeat an alert that another scheduler took after this one had read it", async () => {
+  await note(org.managerA.user.id, "OVERDUE", "Task A was not done in time.");
+  await note(org.managerA.user.id, "OVERDUE", "Task B was not done in time.");
+  const read = db.notification.findMany.bind(db.notification);
+  // The other scheduler claims A between this one's read and its claim.
+  const spy = vi.spyOn(db.notification, "findMany").mockImplementationOnce((async (args: Parameters<typeof read>[0]) => {
+    const rows = await read(args);
+    await db.notification.updateMany({ where: { body: "Task A was not done in time." }, data: { telegramAt: now } });
+    return rows;
+  }) as unknown as typeof db.notification.findMany);
+  const box = outbox();
+  await sendTelegramAlerts(now, box.send);
+  spy.mockRestore();
+  expect(box.sent).toEqual(["Task overdue\nTask B was not done in time."]);
 });
