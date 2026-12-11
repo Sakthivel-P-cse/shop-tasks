@@ -4,22 +4,30 @@ Task management for shops, godowns and delivery.
 
 - [Design](docs/superpowers/specs/2026-12-10-shop-tasks-design.md)
 - [Build plans](docs/superpowers/plans/)
+- [Deploying](docs/deploy.md)
 
 ## Run locally
 
-From the repository root, copy the environment example if you have no `web/.env` yet. For an existing setup, add the scheduler and S3 settings from the example.
-
-```sh
-cp -n .env.example web/.env
-docker compose --env-file web/.env up -d --wait --build postgres minio
-docker compose --env-file web/.env run --rm minio-init
-npm ci
-npm run db:generate -w web
-npm exec -w web -- prisma migrate deploy
-npm run seed -w web
-npm run dev -w web
+```bash
+cp .env.example web/.env          # then replace every "change-me" value
+npm install && npm run db:generate -w web
+docker compose up -d --build      # Postgres and file storage (first build is slow)
+docker compose run --rm minio-init
+(cd web && npx prisma migrate deploy)
+npm run seed -w web               # first admin, from SEED_ADMIN_* in web/.env
+npm run dev -w web                # http://localhost:3000
+npm run tick -w web               # runs the scheduler once (run every minute in production)
 ```
 
-The portal runs at `http://localhost:3000`. Run `npm run tick -w web` to generate today's runs. `npm test` uses the local PostgreSQL test database and private MinIO bucket.
+Phone app: `cd mobile && EXPO_PUBLIC_API_URL=http://<computer-ip>:3000 npx expo start`.
+For file uploads from a phone, set `S3_PUBLIC_ENDPOINT` to the computer's address too.
 
-For Expo on a phone, set `EXPO_PUBLIC_API_URL` to the web server's LAN URL and set `S3_PUBLIC_ENDPOINT` in `web/.env` to the machine's LAN URL on port 9000. Run Compose with `MINIO_PUBLISH_ADDRESS=0.0.0.0` so the phone can reach the signed URLs.
+Tests: `npm test`.
+
+## Needs setup before real use
+
+- Push messages: Expo account and Android FCM credentials (see `docs/deploy.md`).
+- Delivery codes by SMS: no provider is connected, so customers receive nothing.
+- Genuine-app check (Play Integrity / App Attest): switched off.
+- Billing: CSV upload works; a connector for a specific billing product is not built.
+- Automatic tasks (stock received, bill to delivery) need a rule per site on the Automation page.
