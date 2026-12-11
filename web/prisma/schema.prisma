@@ -26,6 +26,8 @@ enum Client {
 enum TaskRepeat {
   ONCE
   DAILY
+  WEEKLY
+  MONTHLY
 }
 
 enum RunStatus {
@@ -154,6 +156,10 @@ model Task {
   voiceNoteKey      String?
   targetLat         Float?
   targetLng         Float?
+  address           String?
+  customerPhone     String?
+  cashDue           Float?
+  expectedCode      String?
   active            Boolean    @default(true)
   runs              TaskRun[]
 
@@ -173,6 +179,9 @@ model TaskRun {
   steps         Json
   dueAt         DateTime
   status        RunStatus      @default(PENDING)
+  /** Steps finished so far. The next step to submit has this index. */
+  stepsDone     Int            @default(0)
+  flagReason    String?
   submittedAt   DateTime?
   reviewedById  String?
   reviewedBy    User?          @relation("RunReviewer", fields: [reviewedById], references: [id])

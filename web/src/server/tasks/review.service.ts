@@ -46,7 +46,7 @@ async function reviewRun(
         reviewedById: actor.id,
         reviewedAt: now,
         reason: parsed.data,
-        ...(status === "PENDING" && { submittedAt: null, escalatedAt: null, rejectedById: actor.id, rejectedAt: now }),
+        ...(status === "PENDING" && { submittedAt: null, escalatedAt: null, stepsDone: 0, rejectedById: actor.id, rejectedAt: now }),
       },
       select: publicRunSelect,
     });

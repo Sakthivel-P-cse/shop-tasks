@@ -35,11 +35,12 @@ const photo: ProofChecker = {
 const location: ProofChecker = {
   kind: "LOCATION",
   needsNonce: true,
-  async check(e, { run }) {
+  async check(e, { run, steps }) {
     if (!e.location) return fail("Location is missing");
     const { targetLat, targetLng } = run.task;
+    const siteOnly = steps[e.step]?.target === "SITE";
     const target =
-      targetLat !== null && targetLng !== null
+      !siteOnly && targetLat !== null && targetLng !== null
         ? { lat: targetLat, lng: targetLng, radiusM: run.site.radiusM }
         : run.site;
     const result = checkLocation(e.location, target);

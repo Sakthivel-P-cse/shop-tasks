@@ -19,6 +19,8 @@ export const publicRunSelect = {
   siteId: true,
   assigneeId: true,
   steps: true,
+  stepsDone: true,
+  flagReason: true,
   dueAt: true,
   status: true,
   submittedAt: true,
@@ -26,7 +28,18 @@ export const publicRunSelect = {
   reason: true,
   site: { select: { id: true, name: true } },
   assignee: { select: { id: true, name: true, phone: true, siteId: true } },
-  task: { select: { id: true, title: true, details: true, referencePhotoKey: true, voiceNoteKey: true } },
+  task: {
+    select: {
+      id: true,
+      title: true,
+      details: true,
+      referencePhotoKey: true,
+      voiceNoteKey: true,
+      address: true,
+      cashDue: true,
+      customerPhone: true,
+    },
+  },
 } satisfies Prisma.TaskRunSelect;
 
 export function toPublicRun(run: Prisma.TaskRunGetPayload<{ select: typeof publicRunSelect }>): PublicRun {
